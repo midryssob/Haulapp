@@ -152,6 +152,9 @@ function applyTheme(){const t=(S.set&&S.set.theme)||'system',r=document.document
 const locs=()=>BUILTIN.concat((S.customLocs||[]).map(l=>({...l,g:'Vlastní'})));
 const locMap=()=>Object.fromEntries(locs().map(l=>[l.id,l]));
 const C=id=>S.contracts.find(c=>c.id===id);
+/* číslování: aktivní kontrakty K1…Kn podle pořadí přijetí, bez mezer; uzavřené bez čísla (datum přijetí) */
+function kno(c){if(!c||c.status!=='open')return 0;const open=S.contracts.filter(x=>x.status==='open').sort((a,b)=>(a.acc||0)-(b.acc||0)||(a.no||0)-(b.no||0));return open.indexOf(c)+1}
+function kl(c){if(!c)return'?';const n=kno(c);if(n)return'K'+n;const d=new Date(c.acc||0);return`(${d.getDate()}. ${d.getMonth()+1}.)`}
 const O=id=>S.orders.find(o=>o.id===id);
 const lname=id=>lbl(locMap()[id]);
 const colorFor=id=>{let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
@@ -212,13 +215,13 @@ let naive=0;for(let i=1;i<seq.length;i++)naive+=lc(seq[i-1],seq[i]).min;
 return{jobs,stops,total:path[path.length-1].g,gmT,est,exact,naive,cap}}
 
 function warnings(){const w=[],LM=locMap(),cap=+S.ship.cap||0,smax=+S.ship.maxBox||0;
-for(const c of S.contracts.filter(c=>c.status==='open')){const r=remain(c);if(r!==null&&r<0)w.push(`K${c.no}: časový limit vypršel.`);else if(r!==null&&r<20)w.push(`K${c.no}: zbývá ${r} min do limitu.`);
-if(+c.maxBox>smax)w.push(`K${c.no}: kontrakt používá boxy až ${c.maxBox} SCU, loď pojme max ${smax} SCU.`)}
+for(const c of S.contracts.filter(c=>c.status==='open')){const r=remain(c);if(r!==null&&r<0)w.push(`${kl(c)}: časový limit vypršel.`);else if(r!==null&&r<20)w.push(`${kl(c)}: zbývá ${r} min do limitu.`);
+if(+c.maxBox>smax)w.push(`${kl(c)}: kontrakt používá boxy až ${c.maxBox} SCU, loď pojme max ${smax} SCU.`)}
 for(const o of activeOrders()){const c=C(o.cid),mb=maxBoxOf(o),v=ov(o);if(v.done)continue;
-if(mb>smax)w.push(`K${c.no} ${esc(o.com)}: box ${mb} SCU se nevejde do gridu lodi (max ${smax}).`);
-for(const id of[o.from,o.to]){const l=LM[id];if(l&&l.x&&mb>l.x)w.push(`K${c.no} ${esc(o.com)}: výtah ${esc(lbl(l))} bere max ${l.x} SCU boxy.`)}
-if(o.scu>cap&&v.toPick>0)w.push(`K${c.no} ${esc(o.com)}: ${o.scu} SCU je víc než kapacita lodi, trasa ho rozdělí na ${Math.ceil(v.toPick/cap)} jízdy.`);
-const bs=boxSum(o.boxes);if(bs&&bs!==+o.scu)w.push(`K${c.no} ${esc(o.com)}: rozpis boxů (${bs} SCU) nesedí s množstvím ${o.scu} SCU.`)}
+if(mb>smax)w.push(`${kl(c)} ${esc(o.com)}: box ${mb} SCU se nevejde do gridu lodi (max ${smax}).`);
+for(const id of[o.from,o.to]){const l=LM[id];if(l&&l.x&&mb>l.x)w.push(`${kl(c)} ${esc(o.com)}: výtah ${esc(lbl(l))} bere max ${l.x} SCU boxy.`)}
+if(o.scu>cap&&v.toPick>0)w.push(`${kl(c)} ${esc(o.com)}: ${o.scu} SCU je víc než kapacita lodi, trasa ho rozdělí na ${Math.ceil(v.toPick/cap)} jízdy.`);
+const bs=boxSum(o.boxes);if(bs&&bs!==+o.scu)w.push(`${kl(c)} ${esc(o.com)}: rozpis boxů (${bs} SCU) nesedí s množstvím ${o.scu} SCU.`)}
 return w}
 
 function locSelect(name,val,opt={}){const groups={};for(const l of locs())(groups[l.g]=groups[l.g]||[]).push(l);
@@ -232,7 +235,7 @@ const tab=()=>{const h=location.hash.slice(1);return TABS.some(t=>t[0]===h)?h:'t
 
 function actLine(jobs,idxs,kind){const by={};for(const i of idxs){const j=jobs[i];by[j.oid]=(by[j.oid]||0)+j.scu}
 return Object.entries(by).map(([oid,scu])=>{const o=O(oid),c=C(o.cid);const part=scu<o.scu?` <span class="mute small">(část z ${o.scu})</span>`:'';
-return`<div class="act" style="--c:${colorFor(o.to)}"><span class="tag ${kind==='out'?'out':'in'}">${kind==='out'?'VYLOŽIT':'NALOŽIT'}</span><b>${scu} SCU</b> ${esc(o.com)}${part} <span class="mute small">K${c.no} · ${kind==='out'?'z '+esc(lname(o.from)):'→ '+esc(lname(o.to))}</span>${kind==='in'&&scu===o.scu?' '+boxStr(o.boxes):''}</div>`}).join('')}
+return`<div class="act" style="--c:${colorFor(o.to)}"><span class="tag ${kind==='out'?'out':'in'}">${kind==='out'?'VYLOŽIT':'NALOŽIT'}</span><b>${scu} SCU</b> ${esc(o.com)}${part} <span class="mute small">${kl(c)} · ${kind==='out'?'z '+esc(lname(o.from)):'→ '+esc(lname(o.to))}</span>${kind==='in'&&scu===o.scu?' '+boxStr(o.boxes):''}</div>`}).join('')}
 
 /* 2D polohy uzlů v Gm, dopočítané z matice vzdáleností UEX (stress-majorizace, chyba ~0,2 Gm). Otočeno o 135° doleva podle hry; Nyx Gateway umístěna ručně na 2/5 cesty Dudley & Daughters → Pyro V. */
 const POS={BL:[-16.1,-7.6],CM:[10.7,1.0],DD:[-61.9,28.6],EG:[52.2,44.0],GL:[-4.1,47.1],MG:[28.8,-61.9],MX:[6.3,8.8],P1:[-7.7,2.4],P4:[-3.5,43.4],P5:[-3.9,42.5],PC:[14.6,10.4],RF:[41.6,11.0],RN:[-42.0,7.2],S:[0.0,0.0],SG:[34.2,-40.8],SL:[-14.4,-6.7],T:[-48.4,-48.3],NG:[-38.7,34.2]};
@@ -324,7 +327,7 @@ try{const u=await U.check();if(u){ui.upd=u;render()}else if(manual)alertBox('Má
 if(window.__TAURI__){try{window.__TAURI__.app.getVersion().then(v=>{appVer=v;if(tab()==='nastaveni'||tab()==='navod')render()})}catch(e){}setTimeout(()=>checkUpd(false),4000)}
 
 /* ===== Návod – aktualizovat s každou verzí, která mění funkce ===== */
-const GUIDE_VER='1.4.0';
+const GUIDE_VER='1.5.0';
 function vNavod(){const desk=!!TA();const sec=(id,t,body)=>`<section class="card guide" id="g-${id}"><h2>${t}</h2>${body}</section>`;
 const toc=[['start','Rychlý start'],['kontrakty','Kontrakty'],['log','Načtení z Game.log'],['trasa','Trasa'],['mapa','Mapa'],['manifest','Manifest'],['zaznamy','Záznamy'],['nastaveni','Nastavení'],['limity','Tipy a omezení'],['zmeny','Změny ve verzích']];
 return`<div class="guide-head"><h2 style="font-size:28px">Návod k aplikaci Hauling Pyro</h2><p class="mute">Evidence hauling kontraktů a plánovač trasy pro Star Citizen, systém Pyro. Návod odpovídá verzi ${GUIDE_VER}${appVerTxt()}.</p>
@@ -340,6 +343,7 @@ ${sec('kontrakty','Kontrakty',`<p>Kontrakt má zadavatele, typ (Direct / Planeta
 <ul><li><b>Rozpočítat boxy</b> navrhne rozpis podle maximální velikosti boxu kontraktu.</li>
 <li>U každého kontraktu vidíš, kolik je naloženo a vyloženo. Když je vše doručeno, aplikace připomene odevzdání.</li>
 <li><b>Stavy:</b> Aktivní, Odevzdáno, Selhalo, Nespawnulo, Zrušeno. Do trasy se počítají jen aktivní kontrakty; ostatní slouží pro statistiku.</li>
+<li><b>Číslování:</b> aktivní kontrakty jsou K1, K2, K3… podle pořadí přijetí. Po odevzdání, zrušení nebo smazání se ostatní přečíslují, řada tedy vždy začíná jedničkou. Uzavřené kontrakty číslo nemají – místo něj se ukazuje datum přijetí.</li>
 <li>Smazání kontraktu vyžaduje druhé potvrzení a smaže i jeho záznamy.</li></ul>`)}
 ${sec('log','Načtení kontraktu z Game.log',`<p>Hra zapisuje přijaté kontrakty do souboru <code>Game.log</code>. ${desk?'Desktopová aplikace ho přečte sama tlačítkem <b>Načíst sledovaný kontrakt</b> (cestu k souboru nastavíš v Nastavení).':'Ve webové verzi soubor vybereš tlačítkem <b>Načíst sledovaný kontrakt z Game.log</b> (je ve složce hry <code>StarCitizen\\LIVE</code>).'} Aplikace soubor jen čte.</p>
 <ul><li>Načte zadavatele, typ, odhad maximálního boxu a <b>všechna místa nakládky i vykládky</b> – i u kontraktů s více nakládkami (Multi→Single) a více vykládkami (Single→Multi).</li>
@@ -376,6 +380,7 @@ ${sec('limity','Tipy a omezení',`<ul><li>Vzdálenosti, seznam výtahů a jejich
 ${desk?'<li>Okno aplikace lze mít vedle hry – hru spusť v režimu <i>Borderless</i>.</li><li>Při prvním spuštění instalátoru může Windows SmartScreen zobrazit varování; zvol <i>Další informace → Přesto spustit</i>.</li>':''}
 <li>Neoficiální fanouškovský nástroj, bez vazby na Cloud Imperium Games.</li></ul>`)}
 ${sec('zmeny','Změny ve verzích',`<dl class="chg">
+<dt>1.5.0</dt><dd>Číslování kontraktů vždy od K1 bez mezer (jen aktivní kontrakty).</dd>
 <dt>1.4.0</dt><dd>Záložka Návod s popisem funkcí a seznamem změn.</dd>
 <dt>1.3.0</dt><dd>Načtení všech míst nakládky i vykládky z Game.log (Multi→Single, Single→Multi, nesledované kontrakty), katalog poloh, který se učí. Volba vzhledu: světlý / tmavý / podle systému.</dd>
 <dt>1.2.0</dt><dd>Automatické aktualizace desktopové aplikace.</dd>
@@ -468,7 +473,7 @@ else if(!cand.length){ui.logMsg='Všechny aktivní kontrakty z Game.log už jsou
 else if(cand.length===1){ui.draft=draftFromLog(cand[0])}
 else ui.logCands=cand.slice(0,10);render()}
 function contractForm(){const d=ui.draft;
-return`<div class="card"><h2 style="font-size:22px;margin-bottom:10px">${d.id?'Upravit kontrakt K'+C(d.id).no:d.mid?'Kontrakt z Game.log – zkontroluj a ulož':'Nový kontrakt'}</h2>${(d.hints||[]).length?d.hints.map(x=>`<div class="warn">${x}</div>`).join(''):''}
+return`<div class="card"><h2 style="font-size:22px;margin-bottom:10px">${d.id?'Upravit kontrakt '+kl(C(d.id)):d.mid?'Kontrakt z Game.log – zkontroluj a ulož':'Nový kontrakt'}</h2>${(d.hints||[]).length?d.hints.map(x=>`<div class="warn">${x}</div>`).join(''):''}
 <div class="row"><label>Zadavatel<select data-d="giver">${opts(GIVERS,d.giver)}</select></label><label>Typ<select data-d="type">${opts(TYPES,d.type)}</select></label>
 <label>Odměna aUEC<input type="number" data-d="reward" value="${esc(d.reward)}" style="width:130px"></label><label>Max box SCU<select data-d="maxBox">${opts(BOX.slice().reverse(),d.maxBox)}</select></label>
 <label>Limit min<input type="number" data-d="limit" value="${esc(d.limit||'')}" placeholder="—"></label><label>Server<input data-d="server" value="${esc(d.server)}" style="width:120px"></label></div>
@@ -484,10 +489,10 @@ function vKontrakty(){const imp=TA()?`<button data-act="logread">Načíst sledov
 let h=ui.draft?contractForm():`<div class="row" style="margin-bottom:10px"><button class="pri" data-act="newc">+ Nový kontrakt</button>${imp}</div>`;
 if(!ui.draft&&ui.logMsg)h+=`<div class="warn">${esc(ui.logMsg)}</div>`;
 if(!ui.draft&&ui.logCands)h+=`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">V Game.log je víc nových kontraktů – který načíst?</h3>${ui.logCands.map(c=>{const n=c.oo.length;return`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:8px 0"><span>${esc(c.title)}<br><span class="small mute">${c.t?new Date(c.t).toLocaleString('cs-CZ'):''} · ${n} ${n===1?'položka':n>=2&&n<=4?'položky':'položek'}</span></span><button class="sm" data-act="logpick" data-id="${esc(c.id)}">Načíst</button></div>`}).join('')}</div>`;
-const list=S.contracts.slice().sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1)||b.no-a.no);
+const list=S.contracts.slice().sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1)||(a.status==='open'?kno(a)-kno(b):(b.acc||0)-(a.acc||0)));
 if(!list.length)h+=`<p class="mute">Zatím žádné kontrakty.</p>`;
 h+=list.map(c=>{const os=S.orders.filter(o=>o.cid===c.id).map(ov),allDone=os.length&&os.every(o=>o.done),r=remain(c);
-return`<div class="card"><div class="chead"><h3>K${c.no} · ${esc(c.giver)}</h3><span class="pill ${c.status}">${STATUS[c.status]}</span></div>
+return`<div class="card"><div class="chead"><h3>${kl(c)} · ${esc(c.giver)}</h3><span class="pill ${c.status}">${STATUS[c.status]}</span></div>
 <p class="small mute" style="margin:0 0 8px">${esc(c.type)} · <b>${fmt(+c.reward||0)} aUEC</b> · max box ${c.maxBox} SCU${r!==null&&c.status==='open'?` · ${r<0?'limit vypršel':'zbývá '+r+' min'}`:''}${c.server?' · server '+esc(c.server):''}${c.note?' · '+esc(c.note):''}</p>
 <div class="scroll"><table class="stack"><thead><tr><th>Komodita</th><th>Odkud → kam</th><th class="n">SCU</th><th class="n">Naloženo</th><th class="n">Vyloženo</th><th>Boxy</th></tr></thead><tbody>
 ${os.map(o=>`<tr><td><span class="bx" style="border-color:${colorFor(o.to)}">&nbsp;</span>${esc(o.com)}</td><td>${esc(lname(o.from))} → ${esc(lname(o.to))}</td><td class="n">${o.scu}</td><td class="n">${o.L}</td><td class="n">${o.U}${o.X?` <span class="mute">(ztráta ${o.X})</span>`:''}</td><td>${boxStr(o.boxes)}</td></tr>`).join('')}</tbody></table></div>
@@ -502,7 +507,7 @@ if(!os.length)return h+`<p class="mute">Nákladní prostor je prázdný.</p>`;
 const by={};os.forEach(o=>(by[o.to]=by[o.to]||[]).push(o));
 const tot={};
 h+=Object.entries(by).map(([to,list])=>`<div class="card dest" style="--c:${colorFor(to)}"><h3 style="font-size:20px">${esc(lname(to))} <span class="mute small">${list.reduce((a,o)=>a+o.onboard,0)} SCU</span></h3>
-${list.map(o=>{const full=o.onboard===o.scu;if(full)BOX.forEach(s=>tot[s]=(tot[s]||0)+(+(o.boxes||{})[s]||0));return`<div class="act" style="--c:${colorFor(to)}"><b>${o.onboard} SCU</b> ${esc(o.com)} <span class="mute small">K${C(o.cid).no} · z ${esc(lname(o.from))}</span> ${full?boxStr(o.boxes):'<span class="mute small">částečně naloženo</span>'}</div>`}).join('')}</div>`).join('');
+${list.map(o=>{const full=o.onboard===o.scu;if(full)BOX.forEach(s=>tot[s]=(tot[s]||0)+(+(o.boxes||{})[s]||0));return`<div class="act" style="--c:${colorFor(to)}"><b>${o.onboard} SCU</b> ${esc(o.com)} <span class="mute small">${kl(C(o.cid))} · z ${esc(lname(o.from))}</span> ${full?boxStr(o.boxes):'<span class="mute small">částečně naloženo</span>'}</div>`}).join('')}</div>`).join('');
 const t=BOX.filter(s=>tot[s]);if(t.length)h+=`<p class="small mute">Boxy u plně naložených položek: ${t.map(s=>`<span class="bx">${tot[s]}× ${s} SCU</span>`).join('')}</p>`;
 return h}
 
@@ -512,13 +517,13 @@ const byG={};paid.forEach(c=>byG[c.giver]=(byG[c.giver]||0)+(+c.reward||0));
 let h=`<div class="sum"><div><b>${fmt(paid.reduce((a,c)=>a+(+c.reward||0),0))}</b>aUEC vyplaceno</div><div><b>${paid.length}</b>odevzdaných kontraktů</div><div><b>${fmt(del)} SCU</b>vyloženo</div><div><b>${fmt(loss)} SCU</b>ztráty</div><div><b>${S.contracts.filter(c=>c.status==='nospawn').length}</b>nespawnulo</div></div>`;
 if(Object.keys(byG).length)h+=`<p class="small mute">Výdělek podle zadavatele: ${Object.entries(byG).map(([g,v])=>`${esc(g)} ${fmt(v)} aUEC`).join(' · ')}</p>`;
 h+=`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Ruční záznam</h3><div class="row">
-<label>Položka<select data-f="oid">${act.map(o=>`<option value="${o.id}"${f.oid===o.id?' selected':''}>K${C(o.cid).no} ${esc(o.com)} · ${esc(lname(o.from))} → ${esc(lname(o.to))}</option>`).join('')||'<option value="">žádná aktivní položka</option>'}</select></label>
+<label>Položka<select data-f="oid">${act.map(o=>`<option value="${o.id}"${f.oid===o.id?' selected':''}>${kl(C(o.cid))} ${esc(o.com)} · ${esc(lname(o.from))} → ${esc(lname(o.to))}</option>`).join('')||'<option value="">žádná aktivní položka</option>'}</select></label>
 <label>Akce<select data-f="act">${opts([['load','Naloženo'],['unload','Vyloženo'],['loss','Ztráta / zničeno']],f.act||'load')}</select></label>
 <label>SCU<input type="number" min="1" data-f="scu" value="${esc(f.scu||'')}"></label><label>Místo${locSelect('data-f="loc"',f.loc||S.set.pos)}</label>
 <label>Poznámka<input data-f="note" value="${esc(f.note||'')}" style="width:160px"></label><button class="pri" data-act="addlog">Zapsat</button></div></div>`;
 const L=S.log.slice().sort((a,b)=>b.t-a.t);
 h+=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>Čas</th><th>Akce</th><th class="n">SCU</th><th>Položka</th><th>Místo</th><th></th></tr></thead><tbody>${L.map(e=>{const o=O(e.oid),c=o&&C(o.cid),d=new Date(e.t);
-return`<tr><td>${d.getDate()}.${d.getMonth()+1}. ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${{load:'Naloženo',unload:'Vyloženo',loss:'Ztráta'}[e.act]}</td><td class="n">${e.scu}</td><td>${o?`K${c?.no??'?'} ${esc(o.com)}`:'<span class="mute">smazaná položka</span>'}${e.note?` <span class="mute small">${esc(e.note)}</span>`:''}</td><td>${esc(lname(e.loc))}</td><td><button class="sm danger" data-act="dellog" data-id="${e.id}" aria-label="Smazat záznam">×</button></td></tr>`}).join('')}</tbody></table></div>`:`<p class="mute">Žádné záznamy.</p>`;
+return`<tr><td>${d.getDate()}.${d.getMonth()+1}. ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${{load:'Naloženo',unload:'Vyloženo',loss:'Ztráta'}[e.act]}</td><td class="n">${e.scu}</td><td>${o?`${kl(c)} ${esc(o.com)}`:'<span class="mute">smazaná položka</span>'}${e.note?` <span class="mute small">${esc(e.note)}</span>`:''}</td><td>${esc(lname(e.loc))}</td><td><button class="sm danger" data-act="dellog" data-id="${e.id}" aria-label="Smazat záznam">×</button></td></tr>`}).join('')}</tbody></table></div>`:`<p class="mute">Žádné záznamy.</p>`;
 return h}
 
 function vNastaveni(){const nodeOpts=Object.entries(NODES);
