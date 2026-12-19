@@ -48,7 +48,7 @@ fn export_backup(app: tauri::AppHandle, json: String) -> Result<String, String> 
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    let p = dir.join(format!("hauling-pyro-zaloha-{}.json", secs));
+    let p = dir.join(format!("midrysc-zaloha-{}.json", secs));
     fs::write(&p, json).map_err(|e| e.to_string())?;
     Ok(p.display().to_string())
 }
@@ -134,5 +134,5 @@ pub fn run() {
             tlm_stop
         ])
         .run(tauri::generate_context!())
-        .expect("chyba při spuštění aplikace Hauling Pyro");
+        .expect("chyba při spuštění aplikace MidrySC");
 }

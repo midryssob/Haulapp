@@ -1,8 +1,14 @@
-# Hauling Pyro – desktopová aplikace pro Windows
+# MidrySC – desktopová aplikace pro Windows
 
-Evidence hauling kontraktů a plánovač trasy pro Star Citizen (systém Pyro), zabalená jako samostatná aplikace pro Windows (Tauri 2).
+Evidence hauling kontraktů, plánovač trasy, rafinace a salvage pro Star Citizen – systémy **Stanton, Pyro a Nyx**, zabalené jako samostatná aplikace pro Windows (Tauri 2). Do verze 1.8 se aplikace jmenovala **Hauling Pyro**; identifikátor aplikace (`cz.haulingpyro.app`) zůstal, takže data i automatické aktualizace pokračují.
 
-Neoficiální fanouškovský nástroj, bez vazby na Cloud Imperium Games ani Roberts Space Industries. Lokace, výtahy a vzdálenosti: Powered by UEX (uexcorp.space).
+Neoficiální fanouškovský nástroj, bez vazby na Cloud Imperium Games ani Roberts Space Industries. Lokace, výtahy, vzdálenosti, bonusy rafinérií a ceny: Powered by UEX (uexcorp.space).
+
+## Systémy (od 2.0.0)
+- Katalog míst: Pyro (stanice i outposty), Stanton a Nyx (stanice a města podle UEX).
+- Trasa napříč systémy přes jump pointy (Pyro ↔ Stanton, Pyro ↔ Nyx, Stanton ↔ Nyx); čas skoku nastavitelný v Nastavení.
+- Mapa s přepínačem systému; rafinérie, bonusy výtěžnosti a výkupní ceny RMC/CMAT ve všech systémech.
+- Data UEX se do aplikace ukládají při vývoji (viz `scripts/`), aplikace za běhu UEX nevolá.
 
 ## Co desktopová verze přidává oproti webové
 - Vlastní okno a ikona, instalátor (.exe / .msi).
@@ -24,7 +30,7 @@ Neoficiální fanouškovský nástroj, bez vazby na Cloud Imperium Games ani Rob
 - **Uchovává:** historii naposledy sledovaných kontraktů (max. 40), běhy (max. 100), měření rychlosti QT (max. 60) a ručně spárovaná místa – v datovém souboru aplikace v počítači. Smažeš je v *Nastavení → Telemetrie hry → Smazat uloženou historii*, nebo celým smazáním dat aplikace. Passphrase je ve Správci přihlašovacích údajů Windows, smažeš ji tlačítkem *Smazat passphrase*.
 - **Omezení:** rozhraní je nové a CIG ho může s patchem hry měnit. Nedává seznam všech přijatých kontraktů, nesledované kontrakty ani obsah nákladového prostoru – proto zůstává načítání z Game.log.
 - **Podpora a ochrana dat:** hlášení chyb a dotazy přes [Issues tohoto repozitáře](https://github.com/midryssob/Haulapp/issues).
-- Používá Star Citizen SDK od Cloud Imperium Games pod licencí *Star Citizen Developer Terms and Licence* – viz `THIRD_PARTY.md` a složku `licenses`. Hauling Pyro je nezávislý projekt, RSI ani CIG ho neschvalují ani nepodporují.
+- Používá Star Citizen SDK od Cloud Imperium Games pod licencí *Star Citizen Developer Terms and Licence* – viz `THIRD_PARTY.md` a složku `licenses`. MidrySC je nezávislý projekt, RSI ani CIG ho neschvalují ani nepodporují.
 
 ## Sestavení přes GitHub (bez instalace čehokoli na PC)
 1. Na github.com založ nový repozitář (třeba `hauling-pyro`).
@@ -42,12 +48,12 @@ Aplikace při každém spuštění zkontroluje, jestli na stránce *Releases* ne
 Podmínky:
 1. Repozitář musí být **veřejný** (aplikace stahuje aktualizace bez přihlášení).
 2. V repozitáři musí být secret **`TAURI_SIGNING_PRIVATE_KEY`** s obsahem soukromého klíče (Settings → Secrets and variables → Actions → New repository secret). Klíč nemá heslo. Veřejný klíč je v `src-tauri/tauri.conf.json`.
-3. Novou verzi vydáš tak, že zvýšíš číslo verze (`src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json`), nahraješ změnu a vytvoříš Release se značkou `Hauling_Pyro_X.Y.Z` (nebo `vX.Y.Z`). Sestavení k vydání přiloží instalátor, jeho podpis (`.sig`) a `latest.json`, ze kterého si aplikace aktualizaci najde.
+3. Novou verzi vydáš tak, že zvýšíš číslo verze (`src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json`), nahraješ změnu a vytvoříš Release se značkou `MidrySC_X.Y.Z` (dříve `Hauling_Pyro_X.Y.Z`, funguje i `vX.Y.Z`). Sestavení k vydání přiloží instalátor, jeho podpis (`.sig`) a `latest.json`, ze kterého si aplikace aktualizaci najde.
 
 Soukromý klíč pečlivě uschovej. Při jeho ztrátě už nepůjde vydat aktualizaci, kterou by stávající instalace přijaly, a všichni by museli novou verzi nainstalovat ručně. Bez secretu se aplikace sestaví také, jen bez podepsaných aktualizací.
 
 ## Instalace a první spuštění
-- Spusť `Hauling Pyro_1.0.0_x64-setup.exe` (doporučeno), případně `.msi`.
+- Spusť `MidrySC_X.Y.Z_x64-setup.exe` (doporučeno), případně `.msi`.
 - Windows SmartScreen může ukázat „Systém Windows ochránil počítač“, protože instalátor není podepsaný certifikátem. Klikni na **Další informace → Přesto spustit**.
 - Aplikace potřebuje Microsoft WebView2 (ve Windows 10/11 bývá). Pokud chybí, instalátor ho stáhne sám.
 

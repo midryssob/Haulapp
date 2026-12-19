@@ -14,7 +14,7 @@ if (!exe || !fs.existsSync(path.join(dir, exe + '.sig'))) {
 const asset = exe.replace(/ /g, '.');
 const out = {
   version: conf.version,
-  notes: `Hauling Pyro ${conf.version}`,
+  notes: `${conf.productName} ${conf.version}`,
   pub_date: new Date().toISOString(),
   platforms: {
     'windows-x86_64': {

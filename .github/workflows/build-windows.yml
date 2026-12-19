@@ -3,7 +3,7 @@ name: Sestavení pro Windows
 on:
   push:
     branches: [main]
-    tags: ['v*', 'Hauling_Pyro_*']
+    tags: ['v*', 'Hauling_Pyro_*', 'MidrySC_*']
   workflow_dispatch:
 
 permissions:

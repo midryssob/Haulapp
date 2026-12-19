@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Hauling Pyro",
-  "version": "1.8.0",
+  "productName": "MidrySC",
+  "version": "2.0.0",
   "identifier": "cz.haulingpyro.app",
   "build": {
     "frontendDist": "../src"
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Hauling Pyro",
+        "title": "MidrySC",
         "width": 1200,
         "height": 860,
         "minWidth": 380,
@@ -29,8 +29,8 @@
       "nsis",
       "msi"
     ],
-    "publisher": "Hauling Pyro (fan tool)",
-    "shortDescription": "Evidence nákladu a plánovač trasy pro Star Citizen – Pyro",
+    "publisher": "MidrySC (fan tool)",
+    "shortDescription": "Hauling, trasa, rafinace a salvage pro Star Citizen – Stanton, Pyro, Nyx",
     "copyright": "Neoficiální fanouškovský nástroj, bez vazby na Cloud Imperium Games.",
     "icon": [
       "icons/32x32.png",

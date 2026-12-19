@@ -1,8 +1,8 @@
 {
   "name": "hauling-pyro",
-  "version": "1.8.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Hauling Pyro – evidence nákladu a plánovač trasy pro Star Citizen (desktop)",
+  "description": "MidrySC – hauling, trasa, rafinace a salvage pro Star Citizen (desktop)",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",
