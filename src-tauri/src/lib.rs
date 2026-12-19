@@ -1,7 +1,9 @@
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
+
+mod telemetry;
 
 /// Soubor s daty aplikace: %APPDATA%\cz.haulingpyro.app\hauling-pyro.json
 fn state_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -71,10 +73,47 @@ fn set_always_on_top(window: tauri::WebviewWindow, on: bool) -> Result<(), Strin
     window.set_always_on_top(on).map_err(|e| e.to_string())
 }
 
+/* ===== Telemetrie hry (jen čtení, data zůstávají v počítači) ===== */
+
+/// Uloží passphrase do Správce přihlašovacích údajů Windows. Prázdný text ji smaže.
+#[tauri::command]
+fn tlm_set_pass(state: tauri::State<'_, telemetry::Tlm>, pass: String) -> Result<(), String> {
+    let mut g = state.inner.lock().map_err(|e| e.to_string())?;
+    telemetry::set_pass(&mut g, &pass)
+}
+
+#[tauri::command]
+fn tlm_has_pass(state: tauri::State<'_, telemetry::Tlm>) -> bool {
+    state.inner.lock().map(|g| telemetry::has_pass(&g)).unwrap_or(false)
+}
+
+/// Připojí se k telemetrii hry na 127.0.0.1:port; stav posílá událostí `tlm`.
+#[tauri::command]
+async fn tlm_start(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, telemetry::Tlm>,
+    port: Option<u16>,
+) -> Result<(), String> {
+    let port = port.filter(|p| *p >= 1024).unwrap_or(telemetry::DEFAULT_PORT);
+    let mut g = state.inner.lock().map_err(|e| e.to_string())?;
+    let h = app.clone();
+    telemetry::start(&mut g, format!("127.0.0.1:{port}"), move |v| {
+        let _ = h.emit("tlm", v);
+    })
+}
+
+#[tauri::command]
+async fn tlm_stop(app: tauri::AppHandle, state: tauri::State<'_, telemetry::Tlm>) -> Result<(), String> {
+    state.inner.lock().map_err(|e| e.to_string())?.stop();
+    let _ = app.emit("tlm", serde_json::json!({ "st": "off" }));
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
+        .manage(telemetry::Tlm::default())
         .setup(|app| {
             #[cfg(desktop)]
             app.handle()
@@ -87,7 +126,11 @@ pub fn run() {
             data_path,
             export_backup,
             read_game_log,
-            set_always_on_top
+            set_always_on_top,
+            tlm_set_pass,
+            tlm_has_pass,
+            tlm_start,
+            tlm_stop
         ])
         .run(tauri::generate_context!())
         .expect("chyba při spuštění aplikace Hauling Pyro");

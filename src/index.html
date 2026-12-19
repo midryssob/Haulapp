@@ -85,6 +85,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .seg{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .guide h2{font-size:22px;margin-bottom:8px}.guide ul,.guide ol{margin:6px 0;padding-left:22px}.guide li{margin:4px 0}.guide code{font-size:14px}
 .toc{display:flex;gap:6px;margin:10px 0 16px;padding-bottom:4px}.toc a{flex:none;padding:6px 12px;border:1px solid var(--line);border-radius:20px;text-decoration:none;color:var(--ink);font-size:14px;background:var(--panel)}
+.warn.ok{border-left-color:var(--ok)}.card.tlm{border-left:4px solid var(--ok);padding:10px 14px}
 .chg{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}.chg dt{font:700 15px "Chakra Petch",sans-serif;color:var(--flare)}.chg dd{margin:0}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:12px}.stack td:empty{display:none}.stop{grid-template-columns:40px minmax(0,1fr)}.num{width:40px;height:40px;font-size:18px}.stop::before{left:18px;top:40px}}
 @media(prefers-reduced-motion:no-preference){.load .meter i,.top .meter i{transition:width .4s}}
@@ -110,7 +111,8 @@ const TYPES=['Direct','Planetary','Solar','Interstellar'];
 const STATUS={open:'Aktivní',paid:'Odevzdáno',fail:'Selhalo',nospawn:'Nespawnulo',cancel:'Zrušeno'};
 const COMM=['Agricium','Aluminum','Beryl','Carbon','Copper','Corundum','Diamond','Gold','Hephaestanite','Hydrogen Fuel','Iron','Laranite','Medical Supplies','Pressurized Ice','Processed Food','Quantum Fuel','Quartz','Scrap','Ship Ammunition','Silicon','Stims','Tin','Titanium','Tungsten','Waste','Water'];
 const COLORS=['#e4572e','#2e86ab','#a23b72','#3b8f5a','#c79a1d','#6a4c93','#1b998b','#8d6346','#d1495b','#00798c'];
-const TABS=[['trasa','Trasa'],['kontrakty','Kontrakty'],['manifest','Manifest'],['zaznamy','Záznamy'],['nastaveni','Nastavení'],['navod','Návod']];
+const HAS_TLM=!!(window.__TAURI__&&window.__TAURI__.core&&window.__TAURI__.event);
+const TABS=[['trasa','Trasa'],['kontrakty','Kontrakty'],['manifest','Manifest'],['zaznamy','Záznamy'],['sledovani','Sledování'],['nastaveni','Nastavení'],['navod','Návod']].filter(t=>t[0]!=='sledovani'||HAS_TLM);
 /* lokace: id, název, skupina, detail, kotva (uzel matice), max box výtahu (0 = neznámý), povrch */
 const LRAW=[
 ['ruin','Ruin Station','Stanice','Terminus · orbita','T',32,0,1],['orbit','Orbituary','Stanice','Bloom · orbita','BL',32,0,1],
@@ -229,7 +231,7 @@ return`<select ${name}>${opt.empty?`<option value="">${opt.empty}</option>`:''}$
 const opts=(arr,val)=>arr.map(a=>{const[v,t]=Array.isArray(a)?a:[a,a];return`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(t)}</option>`}).join('');
 
 function header(){const on=onboardNow(),cap=+S.ship.cap||1;
-document.getElementById('shipbar').innerHTML=`<span><b>${esc(S.ship.name)}</b> · ${cap} SCU · box max ${S.ship.maxBox}</span><span>Na palubě <b>${on}</b> / ${cap} SCU</span><span class="meter"><i style="width:${Math.min(100,on/cap*100)}%"></i></span><span class="sync ${syncCls}" id="sync">${syncTxt}</span>${TAURI?`<button class="sm pin${onTop?' on':''}" data-act="ontop" title="Okno vždy navrchu (nad hrou v režimu borderless)">${onTop?'Navrchu: zap':'Navrchu: vyp'}</button>`:''}`;
+document.getElementById('shipbar').innerHTML=`<span><b>${esc(S.ship.name)}</b> · ${cap} SCU · box max ${S.ship.maxBox}</span><span>Na palubě <b>${on}</b> / ${cap} SCU</span><span class="meter"><i style="width:${Math.min(100,on/cap*100)}%"></i></span><span class="sync ${syncCls}" id="sync">${syncTxt}</span>${HAS_TLM?`<a href="#sledovani" class="sync ${(TST[T.st]||TST.off)[0]}" id="tlmdot" style="text-decoration:none">${(TST[T.st]||TST.off)[1]}</a>`:''}${TAURI?`<button class="sm pin${onTop?' on':''}" data-act="ontop" title="Okno vždy navrchu (nad hrou v režimu borderless)">${onTop?'Navrchu: zap':'Navrchu: vyp'}</button>`:''}`;
 const cur=tab();document.getElementById('tabs').innerHTML=TABS.map(([h,t])=>`<a href="#${h}" class="${h===cur?'on':''}">${t}</a>`).join('')}
 const tab=()=>{const h=location.hash.slice(1);return TABS.some(t=>t[0]===h)?h:'trasa'};
 
@@ -301,7 +303,7 @@ let lastRoute=null;
 function vTrasa(){const R=solve();lastRoute=R;const w=warnings();
 const mins=m=>m>=60?`${Math.floor(m/60)} h ${Math.round(m%60)} min`:`${Math.round(m)} min`;
 const actionable=R.stops.filter(s=>s.drops.length||s.picks.length);
-let h=`<div class="card"><div class="row"><label>Kde teď jsem${locSelect('data-set="set.pos"',S.set.pos)}</label><label>Konec trasy${locSelect('data-set="set.end"',S.set.end,{empty:'kdekoli'})}</label></div></div>`;
+let h=`${HAS_TLM?'<div id="tlmstrip"></div>':''}<div class="card"><div class="row"><label>Kde teď jsem${locSelect('data-set="set.pos"',S.set.pos)}</label><label>Konec trasy${locSelect('data-set="set.end"',S.set.end,{empty:'kdekoli'})}</label></div></div>`;
 if(!R.jobs.length)return h+`<div class="tw">${mapSVG(null)}<div class="card"><h2>Žádný náklad k převozu</h2><p class="mute">Přidej kontrakt v záložce <a href="#kontrakty">Kontrakty</a>. Trasa se spočítá sama.</p></div></div>`;
 const save=R.naive-R.total;
 h+=`<div class="sum"><div><b>${actionable.length}</b>zastávek</div><div><b>${fmt(R.gmT)} Gm</b>vzdálenost</div><div><b>~${mins(R.total)}</b>odhad času</div>${save>1?`<div><b class="save">−${mins(save)}</b>proti jízdě kontrakt po kontraktu</div>`:''}</div>`;
@@ -327,9 +329,9 @@ try{const u=await U.check();if(u){ui.upd=u;render()}else if(manual)alertBox('Má
 if(window.__TAURI__){try{window.__TAURI__.app.getVersion().then(v=>{appVer=v;if(tab()==='nastaveni'||tab()==='navod')render()})}catch(e){}setTimeout(()=>checkUpd(false),4000)}
 
 /* ===== Návod – aktualizovat s každou verzí, která mění funkce ===== */
-const GUIDE_VER='1.5.0';
+const GUIDE_VER='1.6.0';
 function vNavod(){const desk=!!TA();const sec=(id,t,body)=>`<section class="card guide" id="g-${id}"><h2>${t}</h2>${body}</section>`;
-const toc=[['start','Rychlý start'],['kontrakty','Kontrakty'],['log','Načtení z Game.log'],['trasa','Trasa'],['mapa','Mapa'],['manifest','Manifest'],['zaznamy','Záznamy'],['nastaveni','Nastavení'],['limity','Tipy a omezení'],['zmeny','Změny ve verzích']];
+const toc=[['start','Rychlý start'],['kontrakty','Kontrakty'],['log','Načtení z Game.log'],['trasa','Trasa'],['mapa','Mapa'],['manifest','Manifest'],['zaznamy','Záznamy'],...(desk?[['sledovani','Sledování hry']]:[]),['nastaveni','Nastavení'],['limity','Tipy a omezení'],['zmeny','Změny ve verzích']];
 return`<div class="guide-head"><h2 style="font-size:28px">Návod k aplikaci Hauling Pyro</h2><p class="mute">Evidence hauling kontraktů a plánovač trasy pro Star Citizen, systém Pyro. Návod odpovídá verzi ${GUIDE_VER}${appVerTxt()}.</p>
 <nav class="scroll toc">${toc.map(([i,t])=>`<a href="#navod" data-act="gjump" data-id="g-${i}">${t}</a>`).join('')}</nav></div>
 ${sec('start','Rychlý start',`<ol>
@@ -369,17 +371,34 @@ ${sec('manifest','Manifest',`<p>Co je právě na palubě, seskupené a barevně 
 ${sec('zaznamy','Záznamy a statistiky',`<ul><li>Chronologický log naložení, vyložení a <b>ztrát</b> (např. když autoload „ztratí“ náklad). Ze záznamů se počítá stav nákladu i trasa.</li>
 <li>Ruční záznam přidáš formulářem; chybný záznam smažeš křížkem.</li>
 <li>Statistiky: vyplacené aUEC, odevzdané kontrakty, vyložené SCU, ztráty, počet nespawnutých kontraktů a výdělek podle zadavatele.</li></ul>`)}
+${desk?sec('sledovani','Sledování hry (telemetrie)',`<p>Od verze hry <b>Alpha 5.0</b> posílá Star Citizen živá data do počítače přes oficiální rozhraní Cloud Imperium Games. Aplikace je jen <b>čte</b>: nic ve hře neovládá, nemačká za tebe žádné akce a data nikam neodesílá.</p>
+<ol><li>Ve hře otevři <b>Options → Comms, FOIP, VR &amp; Head Tracking</b> a na konci seznamu nastav <b>Game Telemetry</b> na <b>Yes</b>.</li>
+<li>Klikni na <b>Game Telemetry Passphrase</b> – zkopíruje se do schránky.</li>
+<li>V aplikaci v <b>Nastavení → Telemetrie hry</b> passphrase vlož a dej <b>Uložit a připojit</b>. Passphrase se uloží do Správce přihlašovacích údajů Windows. Když ji ve hře přegeneruješ, vlož novou.</li></ol>
+<p>Záložka <b>Sledování</b> ukazuje:</p>
+<ul><li><b>Sledovaný kontrakt</b> – jakýkoli typ kontraktu, který máš v mobiGlasu označený jako sledovaný (Track): název, zadavatel, aktuální cíl, počet splněných cílů a odpočet do vypršení.</li>
+<li><b>Polohu</b> – systém, planeta, měsíc a místo, jurisdikce a armistice zóna.</li>
+<li><b>Loď a quantum</b> – stav quantum drive, cíl skoku, čas do příletu, zbývající vzdálenost a palivo. Údaje o lodi hra posílá jen, když loď řídíš.</li>
+<li><b>Peníze a běh</b> – zůstatek aUEC. Tlačítkem <b>Začít běh</b> spustíš měření; po ukončení uvidíš skutečný výdělek a aUEC za hodinu (ze změny zůstatku, tedy po odečtení nákupů, oprav a paliva).</li>
+<li>Historii naposledy sledovaných kontraktů a běhů.</li></ul>
+<p>U haulingu je telemetrie <b>jen doplněk</b> – evidence, trasa i načtení z Game.log fungují stejně jako dřív:</p>
+<ul><li>V záložce <b>Trasa</b> se nahoře ukáže, kde ve hře jsi, a tlačítko <b>Převzít polohu ze hry</b> (nebo se poloha přebírá sama, když to zapneš v Nastavení). Při quantum skoku vidíš čas do příletu a upozornění, když letíš jinam, než je další zastávka trasy.</li>
+<li>V záložce <b>Kontrakty</b> jde sledovaný kontrakt <b>převzít do evidence</b>. Hra posílá jen aktuální cíl, takže načtení z Game.log je podrobnější (všechna místa nakládky a vykládky).</li>
+<li>Aplikace měří <b>rychlost quantum skoku</b> tvé lodi; v Nastavení ji jedním tlačítkem použiješ pro výpočet trasy.</li>
+<li>Místo, které aplikace podle názvu nepozná, spáruješ v kartě Poloha s místem vybraným v trase.</li></ul>
+<p class="small mute">Rozhraní je nové a CIG ho může s patchem měnit. Když data přestanou chodit, je potřeba aktualizace aplikace. Rozhraní nedává seznam všech přijatých kontraktů ani obsah nákladového prostoru.</p>`):''}
 ${sec('nastaveni','Nastavení',`<ul><li><b>Loď</b> – název, kapacita SCU a největší box v gridu.</li>
 <li><b>Vzhled</b> – světlý, tmavý, nebo podle nastavení Windows.</li>
 <li><b>Výpočet trasy</b> – rychlost quantum skoku, režie zastávky a příplatek za povrch.</li>
 <li><b>Vlastní lokace</b> – doplníš místo, které v seznamu chybí (nejbližší těleso, povrch, externí výtah, max. box).</li>
-${desk?'<li><b>Aplikace</b> – číslo verze a ruční kontrola aktualizací. Nové verze se hledají i automaticky při spuštění; aktualizace se po potvrzení sama stáhne, nainstaluje a aplikaci restartuje.</li><li><b>Game.log</b> – cesta k souboru logu hry.</li>':''}
+${desk?'<li><b>Aplikace</b> – číslo verze a ruční kontrola aktualizací. Nové verze se hledají i automaticky při spuštění; aktualizace se po potvrzení sama stáhne, nainstaluje a aplikaci restartuje.</li><li><b>Game.log</b> – cesta k souboru logu hry.</li><li><b>Telemetrie hry</b> – passphrase ze hry, port, automatické připojení, automatické přebírání polohy, změřená rychlost QT a smazání uložené historie.</li>':''}
 <li><b>Záloha dat</b> – ${desk?'uložení zálohy do složky Dokumenty':'stažení zálohy'}, kopírování do schránky a obnova ze souboru. ${desk?'Data se průběžně ukládají do souboru v počítači.':'Data jsou uložená v prohlížeči – zálohuj je.'}</li></ul>`)}
 ${sec('limity','Tipy a omezení',`<ul><li>Vzdálenosti, seznam výtahů a jejich max. boxy jsou z UEX (Powered by UEX) a jsou přibližné. UEX vede Pyro IV a Pyro V na stejné pozici.</li>
 <li>Formát Game.log se může s patchem hry změnit. Když načítání přestane fungovat, je potřeba aktualizace aplikace.</li>
 ${desk?'<li>Okno aplikace lze mít vedle hry – hru spusť v režimu <i>Borderless</i>.</li><li>Při prvním spuštění instalátoru může Windows SmartScreen zobrazit varování; zvol <i>Další informace → Přesto spustit</i>.</li>':''}
 <li>Neoficiální fanouškovský nástroj, bez vazby na Cloud Imperium Games.</li></ul>`)}
 ${sec('zmeny','Změny ve verzích',`<dl class="chg">
+<dt>1.6.0</dt><dd>Napojení na oficiální telemetrii hry (Alpha 5.0+): nová záložka Sledování (sledovaný kontrakt s odpočtem, poloha, quantum skok, palivo, zůstatek aUEC, měření běhů v aUEC/h). Doplněk haulingu: poloha a kontrola cíle skoku na Trase, převzetí sledovaného kontraktu do evidence, změřená rychlost QT.</dd>
 <dt>1.5.0</dt><dd>Číslování kontraktů vždy od K1 bez mezer (jen aktivní kontrakty).</dd>
 <dt>1.4.0</dt><dd>Záložka Návod s popisem funkcí a seznamem změn.</dd>
 <dt>1.3.0</dt><dd>Načtení všech míst nakládky i vykládky z Game.log (Multi→Single, Single→Multi, nesledované kontrakty), katalog poloh, který se učí. Volba vzhledu: světlý / tmavý / podle systému.</dd>
@@ -487,6 +506,7 @@ ${d.lines.map((ln,i)=>`<div class="line"><div class="row"><label>Komodita<input 
 
 function vKontrakty(){const imp=TA()?`<button data-act="logread">Načíst sledovaný kontrakt</button>`:`<label class="small" style="flex-direction:row;align-items:center;gap:8px">Načíst sledovaný kontrakt z Game.log <input type="file" id="glogf" accept=".log,text/plain" style="min-height:auto;padding:4px"></label>`;
 let h=ui.draft?contractForm():`<div class="row" style="margin-bottom:10px"><button class="pri" data-act="newc">+ Nový kontrakt</button>${imp}</div>`;
+if(HAS_TLM&&!ui.draft)h+='<div id="tlmk"></div>';
 if(!ui.draft&&ui.logMsg)h+=`<div class="warn">${esc(ui.logMsg)}</div>`;
 if(!ui.draft&&ui.logCands)h+=`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">V Game.log je víc nových kontraktů – který načíst?</h3>${ui.logCands.map(c=>{const n=c.oo.length;return`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:8px 0"><span>${esc(c.title)}<br><span class="small mute">${c.t?new Date(c.t).toLocaleString('cs-CZ'):''} · ${n} ${n===1?'položka':n>=2&&n<=4?'položky':'položek'}</span></span><button class="sm" data-act="logpick" data-id="${esc(c.id)}">Načíst</button></div>`}).join('')}</div>`;
 const list=S.contracts.slice().sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1)||(a.status==='open'?kno(a)-kno(b):(b.acc||0)-(a.acc||0)));
@@ -540,6 +560,7 @@ return`<div class="grid2"><div class="card"><h3 style="font-size:18px;margin-bot
 <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-f="cl_s" ${ui.logForm.cl_s?'checked':''} style="min-height:auto"> na povrchu</label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-f="cl_e" ${ui.logForm.cl_e?'checked':''} style="min-height:auto"> externí výtah</label><button data-act="addloc">Přidat</button></div>
 ${(S.customLocs||[]).map(l=>`<p style="margin:8px 0 0">${esc(lbl(l))} <span class="mute small">u ${NODES[l.a]}${l.s?' · povrch':''}</span> <button class="sm danger" data-act="delloc" data-id="${l.id}">Smazat</button></p>`).join('')}</div>
 ${TA()?`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Aplikace</h3><p style="margin:0 0 8px">Verze <b>${esc(appVer||'?')}</b>. Nové verze se hledají automaticky při každém spuštění.</p><button data-act="updcheck">Zkontrolovat aktualizace</button></div>`:''}
+${HAS_TLM?tlmSettings():''}
 ${TA()?`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Game.log</h3><label>Cesta k souboru Game.log<input data-set="set.glog" value="${esc(S.set.glog||GLOG_DEFAULT)}" style="width:100%"></label><p class="small mute">Výchozí instalace: ${esc(GLOG_DEFAULT)}. Soubor je ve složce LIVE vedle StarCitizen_Launcher. Aplikace ho jen čte.</p></div>`:''}
 <div class="card"><h3 style="font-size:18px;margin-bottom:8px">Záloha dat</h3>
 <div class="row" style="margin-bottom:10px"><button data-act="dl">${TAURI?'Uložit zálohu do Dokumentů':'Stáhnout zálohu (.json)'}</button><label class="small" style="flex-direction:row;align-items:center;gap:6px">Načíst ze souboru <input type="file" id="impf" accept=".json,application/json" style="min-height:auto;padding:4px"></label></div><textarea readonly id="exp">${esc(JSON.stringify(S))}</textarea><div class="row" style="margin:8px 0 14px"><button data-act="copy">Kopírovat zálohu</button><span class="small mute" id="copied"></span></div>
@@ -547,8 +568,126 @@ ${TA()?`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Game.log<
 <button class="danger" data-act="reset">${ui.confirm==='reset'?'Opravdu vše smazat?':'Smazat všechna data'}</button></div></div></div>
 <p class="small mute">${TAURI?`Data se průběžně ukládají do souboru <code>${esc(dataPath)}</code>. Záloha se uloží do složky Dokumenty.`:'Data se ukládají jen v tomto prohlížeči na tomto zařízení. Pro přenos jinam nebo zálohu použij Stáhnout zálohu / Načíst ze souboru.'} Lokace, maximální boxy výtahů a vzdálenosti v Gm pocházejí z <a href="https://uexcorp.space" target="_blank" rel="noopener">UEX</a> (stav listopad 2026). Označení (E) = stanice s externím nákladním výtahem (podle UEX, pole loading dock). UEX uvádí Pyro IV a Pyro V na téže pozici, proto mají v trase nulovou vzdálenost.</p>`}
 
-function render(){applyTheme();header();const t=tab();const V={trasa:vTrasa,kontrakty:vKontrakty,manifest:vManifest,zaznamy:vZaznamy,nastaveni:vNastaveni,navod:vNavod}[t];
-document.getElementById('app').innerHTML=(ui.upd?`<div class="banner" style="background:var(--ok)">Je k dispozici nová verze ${esc(ui.upd.version)}${appVer?' (máš '+esc(appVer)+')':''}.<button data-act="updnow">${ui.updBusy?'Stahuji a instaluji…':'Aktualizovat a restartovat'}</button>${ui.updBusy?'':'<button data-act="updlater">Později</button>'}</div>`:'')+(S.sample?`<div class="banner">Ukázková data, aby bylo vidět, jak nástroj funguje.<button data-act="clearsample">Smazat a začít načisto</button></div>`:'')+V()}
+/* ===== Telemetrie hry (desktop, Star Citizen Alpha 5.0+) – data jen čte, nic ve hře neovládá ===== */
+let T={st:'off'},tlmHasPass=false;const tlmRun={qt:null,prev:''};
+const QTS={OFF:'vypnutý',IDLE:'připraven',ALIGNING:'zaměřuje cíl',TRAVELING:'v quantum skoku',COOLDOWN:'chladne',UNSPECIFIED:'—'};
+const TST={off:['','Hra: odpojeno'],connecting:['','Hra: připojuji…'],connected:['ok','Hra: připojeno'],disconnected:['err','Hra: nedostupná'],unauth:['err','Hra: špatná passphrase']};
+const tPort=()=>+S.set.tlmPort||2942;
+const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+function tlmStart(){if(!TAURI)return;T={st:'connecting'};tlmPaint();inv('tlm_start',{port:tPort()}).catch(e=>{T={st:'disconnected',err:String(e)};tlmPaint()})}
+function tlmStop(){if(TAURI)inv('tlm_stop').catch(()=>{})}
+/* místo ze hry → lokace aplikace: nejdřív spárovaná ručně, pak podle názvu */
+function tlmMatch(name){const n=normN(String(name||'').replace(/\s+Station$/i,''));if(n.length<3)return null;let best=null,bl=0;
+for(const l of locs()){const ln=normN(l.n.replace(/ (Station|Service Station)$/,''));if(ln.length<3)continue;if(n===ln||(n.length>=6&&ln.length>=6&&(ln.startsWith(n)||n.startsWith(ln)))){if(ln.length>bl){best=l;bl=ln.length}}}return best}
+const tlmLocOf=x=>{if(!x)return null;const m=(S.tlmLoc||{})[x.id];return(m&&locMap()[m])||tlmMatch(x.name)};
+const tInner=()=>{const L=T.actor&&T.actor.loc;return L&&L.length?L[L.length-1]:null};
+const tHere=()=>tlmLocOf(tInner());
+const tQt=()=>T.ship&&T.ship.qt;
+const tQtDest=()=>{const q=tQt();return q&&q.dest?tlmLocOf(q.dest):null};
+const tInQt=()=>{const q=tQt();return!!q&&(q.state==='TRAVELING'||q.state==='ALIGNING')};
+/* sledovaný kontrakt ve hře ↔ kontrakt v evidenci (podle názvu z Game.log nebo převzetí) */
+function tMatchC(c){if(!c||!c.title)return null;const t=normN(c.title);return S.contracts.find(x=>x.status==='open'&&x.note&&normN(x.note)===t)||null}
+const tIsHaul=c=>!!c&&(/haul|cargo|freight/i.test((c.title||'')+' '+(c.id||''))||!!(c.obj&&parseObj(c.obj)));
+let tSaveT=null;const tSave=()=>{clearTimeout(tSaveT);tSaveT=setTimeout(save,1500)};
+function tlmProcess(p){const c=p.contract;
+if(c&&c.title){S.tlmHist=S.tlmHist||[];const k=(c.id||'')+'|'+c.title;let i=S.tlmHist.findIndex(x=>x.k===k&&Date.now()-x.first<864e5),h;
+if(i<0){h={k,id:c.id||'',title:c.title,giver:c.giver||'',first:Date.now(),last:Date.now(),obj:'',done:0,total:0,ends:c.ends||null};S.tlmHist.unshift(h);if(S.tlmHist.length>40)S.tlmHist.length=40;tSave()}
+else{h=S.tlmHist[i];if(i){S.tlmHist.splice(i,1);S.tlmHist.unshift(h)}}
+if(h.obj!==(c.obj||'')||h.done!==(c.done||0)||h.total!==(c.total||0)){Object.assign(h,{obj:c.obj||'',done:c.done||0,total:c.total||0,last:Date.now(),ends:c.ends||h.ends});tSave()}}
+/* rychlost QT: vzdálenost ÷ ETA na začátku skoku (průměr včetně rozjezdu a brzdění) */
+const q=tQt(),qs=q?q.state:'';
+if(qs==='TRAVELING'&&!tlmRun.qt){tlmRun.qt=1;if(tlmRun.prev==='ALIGNING'&&q.rem>=1e9&&q.eta>=5){S.qtSpeed=S.qtSpeed||[];S.qtSpeed.unshift({t:Date.now(),v:+(q.rem/q.eta*60/1e9).toFixed(2),gm:+(q.rem/1e9).toFixed(1),ship:(p.ship&&p.ship.name)||'?',to:q.dest?q.dest.name:''});if(S.qtSpeed.length>60)S.qtSpeed.length=60;tSave()}}
+if(qs!=='TRAVELING')tlmRun.qt=null;if(qs)tlmRun.prev=qs;
+/* volitelně: poloha v trase podle hry (mimo quantum skok) */
+if(S.set.tlmAutoPos&&p.actor&&!tInQt()){const h=tHere();if(h&&h.id!==S.set.pos){S.set.pos=h.id;save();const a=document.activeElement;if(!a||!a.matches('input,select,textarea'))render()}}}
+/* hodnoty, které se mění každou chvíli – zapisují se jen jako text, ať se nepřekreslují tlačítka */
+function tvVals(){const q=tQt(),a=T.actor,s=T.ship,v={};
+v.eta=q&&q.eta!=null?mmss(q.eta):'—';v.rem=q&&q.rem!=null?(q.rem/1e9).toFixed(1).replace('.',',')+' Gm':'—';
+v.uec=a?fmt(a.uec)+' aUEC':'—';v.qf=s&&s.qfuel!=null?Math.round(s.qfuel*100)+' %':'—';v.hf=s&&s.hfuel!=null?Math.round(s.hfuel*100)+' %':'—';
+if(S.run){const dur=(Date.now()-S.run.t0)/1e3;v.rundur=mmss(dur);if(a){const d=a.uec-S.run.uec0;v.rundelta=(d>=0?'+':'−')+fmt(Math.abs(d))+' aUEC';v.runrate=dur>=60?fmt(d/dur*3600)+' aUEC/h':'—'}else{v.rundelta='—';v.runrate='—'}}
+return v}
+function tick(){const v=tvVals();for(const e of document.querySelectorAll('[data-tv]')){const x=v[e.dataset.tv];if(x!==undefined&&e.textContent!==x)e.textContent=x}
+for(const e of document.querySelectorAll('[data-ends]')){const s=(+e.dataset.ends-Date.now())/1e3,x=s>0?'zbývá '+mmss(s):'čas vypršel';if(e.textContent!==x)e.textContent=x}}
+setInterval(tick,1000);
+const crumbs=L=>(L||[]).map(x=>esc(x.name)).join(' › ');
+function lvStatus(){const st=T.st||'off',addr='127.0.0.1:'+tPort();
+const btn=st==='connected'||st==='connecting'?`<button class="sm" data-act="tlmoff">Odpojit</button>`:`<button class="sm pri" data-act="tlmon"${tlmHasPass?'':' disabled'}>Připojit ke hře</button>`;
+let m;
+if(st==='off')m=tlmHasPass?'Telemetrie hry je vypnutá.':'Telemetrie hry není nastavená. V záložce <a href="#nastaveni">Nastavení</a> vlož passphrase ze hry.';
+else if(st==='connecting')m=`Připojuji se ke hře na ${addr}…`;
+else if(st==='unauth')m='Hra odmítla passphrase. Ve hře ji zkopíruj znovu (Options → Comms, FOIP, VR &amp; Head Tracking → Game Telemetry Passphrase) a ulož v <a href="#nastaveni">Nastavení</a>.';
+else if(st==='disconnected')m=`Hra na ${addr} neodpovídá. Běží hra a je zapnutá volba <b>Game Telemetry</b>? Aplikace to zkouší znovu sama.${T.err?`<br><span class="small mute">${esc(T.err)}</span>`:''}`;
+else if(!T.actor)m=`Připojeno. Čekám, až se ve hře načte postava${T.game?' (stav hry: '+esc(T.game.state)+')':''}.`;
+else m=`Připojeno ke hře${T.game&&T.game.shard?' · shard '+esc(T.game.shard):''}${T.game&&T.game.menu?' · otevřené menu':''}.`;
+return`<div class="chead" style="margin:0"><span>${m}</span>${btn}</div>`}
+function lvContract(){const c=T.contract;if(!T.actor)return'<p class="mute">Bez připojené hry.</p>';
+if(!c)return'<p class="mute">Ve hře nesleduješ žádný kontrakt. Kontrakt sleduješ v mobiGlasu (Contracts → Track).</p>';
+if(c.pending||!c.title)return'<p class="mute">Načítám podrobnosti kontraktu…</p>';
+const m=tMatchC(c),pct=c.total?Math.round(c.done/c.total*100):0;
+return`<h3 style="font-size:20px;margin-bottom:4px">${esc(c.title)}</h3><p class="small mute" style="margin:0 0 10px">${esc(c.giver||'zadavatel neuveden')}${c.ends?` · <b data-ends="${c.ends}" style="color:var(--ink)"></b>`:''}</p>
+${c.obj?`<p style="font-size:18px;margin:0 0 8px"><b>${esc(c.obj)}</b></p>`:'<p class="mute">Žádný aktivní cíl.</p>'}
+<div class="load"><span>Splněno <b>${c.done||0}</b> / ${c.total||0} cílů</span><span class="meter"><i style="width:${pct}%"></i></span></div>
+${m?`<p class="small" style="margin:8px 0 0">V evidenci haulingu jako <a href="#kontrakty"><b>${kl(m)}</b></a>.</p>`:tIsHaul(c)?`<div class="row" style="margin-top:8px"><button class="sm" data-act="tlmdraft">Převzít do evidence haulingu</button></div>`:''}`}
+function lvLoc(){if(!T.actor)return'<p class="mute">Bez připojené hry.</p>';const a=T.actor,inn=tInner(),h=tHere();
+if(!inn)return'<p class="mute">Poloha zatím není známá.</p>';
+let s=`<p style="font-size:18px;margin:0 0 6px"><b>${crumbs(a.loc)}</b></p><p class="small mute" style="margin:0 0 8px">${a.jur?'Jurisdikce '+esc(a.jur.name):'Mimo jurisdikci'}${a.armistice?' · <b style="color:var(--ok)">armistice zóna</b>':''}</p>`;
+if(h)s+=`<p class="small" style="margin:0">V aplikaci: <b>${esc(lbl(h))}</b>${h.id===S.set.pos?' – shoduje se s polohou v trase.':''}</p>${h.id!==S.set.pos?`<div class="row" style="margin-top:8px"><button class="sm" data-act="tlmpos">Nastavit jako polohu v trase</button></div>`:''}`;
+else s+=`<p class="small mute" style="margin:0">Místo „${esc(inn.name)}“ aplikace nezná (nebo nejsi u stanice).</p><div class="row" style="margin-top:8px"><button class="sm" data-act="tlmpair">Spárovat s polohou v trase (${esc(lname(S.set.pos))})</button></div>`;
+return s}
+function lvShip(){const s=T.ship;if(!T.actor)return'<p class="mute">Bez připojené hry.</p>';
+if(!s)return'<p class="mute">Údaje o lodi hra posílá, jen když loď řídíš.</p>';const q=s.qt,d=tQtDest();
+return`<p style="font-size:18px;margin:0 0 6px"><b>${esc(s.name||'?')}</b></p>
+<div class="sum" style="margin:6px 0"><div><b data-tv="qf">—</b>quantum palivo</div><div><b data-tv="hf">—</b>vodík</div></div>
+${q?`<p style="margin:0">Quantum: <b>${QTS[q.state]||esc(q.state)}</b>${q.dest?` → <b>${esc(q.dest.name)}</b>${d&&normN(d.n)!==normN(q.dest.name)?` <span class="mute small">(${esc(lbl(d))})</span>`:''}`:''}</p>
+${q.state==='TRAVELING'?`<div class="sum" style="margin:8px 0 0"><div><b data-tv="eta">—</b>do příletu</div><div><b data-tv="rem">—</b>zbývá</div></div>`:''}`:'<p class="mute small">Loď nemá quantum drive.</p>'}`}
+function lvMoney(){const r=S.run;
+return`<div class="sum" style="margin:0 0 8px"><div><b data-tv="uec">—</b>zůstatek</div>${r?`<div><b data-tv="rundelta">—</b>za běh</div><div><b data-tv="runrate">—</b>tempo</div><div><b data-tv="rundur">—</b>délka běhu</div>`:''}</div>
+<p class="small mute" style="margin:0 0 8px">Běh = úsek hraní, za který chceš znát skutečný výdělek. Počítá se ze změny zůstatku aUEC ve hře (výplaty minus nákupy, opravy, palivo).</p>
+<div class="row">${r?`<button class="pri" data-act="runstop">Ukončit běh</button>`:`<button data-act="runstart"${T.actor?'':' disabled'}>Začít běh</button>`}</div>`}
+function lvHist(){const H=(S.tlmHist||[]).slice(0,15),R=(S.runs||[]).slice(0,15);const dt=t=>{const d=new Date(t);return`${d.getDate()}.${d.getMonth()+1}. ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+let s='';
+if(R.length)s+=`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Běhy</h3><div class="scroll"><table class="stack"><thead><tr><th>Začátek</th><th class="n">Délka</th><th class="n">Výdělek</th><th class="n">aUEC/h</th><th>Loď</th></tr></thead><tbody>${R.map(r=>{const dur=(r.t1-r.t0)/1e3;return`<tr><td>${dt(r.t0)}</td><td class="n">${mmss(dur)}</td><td class="n">${r.d>=0?'+':'−'}${fmt(Math.abs(r.d))}</td><td class="n">${dur>=60?fmt(r.d/dur*3600):'—'}</td><td>${esc(r.ship||'')}</td></tr>`}).join('')}</tbody></table></div></div>`;
+if(H.length)s+=`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Naposledy sledované kontrakty</h3><div class="scroll"><table class="stack"><thead><tr><th>Naposledy</th><th>Kontrakt</th><th>Poslední cíl</th><th class="n">Cíle</th></tr></thead><tbody>${H.map(h=>`<tr><td>${dt(h.last||h.first)}</td><td>${esc(h.title)}<br><span class="small mute">${esc(h.giver)}</span></td><td>${esc(h.obj||'—')}</td><td class="n">${h.done}/${h.total}</td></tr>`).join('')}</tbody></table></div></div>`;
+return s}
+function vSledovani(){if(!TAURI)return'<p class="mute">Sledování hry funguje jen v desktopové aplikaci pro Windows.</p>';
+return`<div class="card" id="lv-st"></div><div class="grid2"><div class="card"><h3 style="font-size:16px;margin-bottom:8px" class="mute">SLEDOVANÝ KONTRAKT</h3><div id="lv-c"></div></div>
+<div class="card"><h3 style="font-size:16px;margin-bottom:8px" class="mute">POLOHA</h3><div id="lv-l"></div></div>
+<div class="card"><h3 style="font-size:16px;margin-bottom:8px" class="mute">LOĎ A QUANTUM</h3><div id="lv-s"></div></div>
+<div class="card"><h3 style="font-size:16px;margin-bottom:8px" class="mute">PENÍZE A BĚH</h3><div id="lv-m"></div></div></div><div id="lv-h"></div>
+<p class="small mute">Údaje posílá hra přes oficiální telemetrii (Star Citizen Alpha 5.0+). Aplikace je jen čte, nic ve hře neovládá a nikam je neodesílá. Uložená historie je v datovém souboru aplikace; smažeš ji v Nastavení.</p>`}
+/* pruh na záložce Trasa – jen doplněk, trasa funguje i bez něj */
+function tlmStrip(){if(T.st!=='connected'||!T.actor)return'';const inn=tInner(),h=tHere(),q=tQt(),d=tQtDest(),R=lastRoute;
+let next=null;if(R&&R.stops.length){const i=R.stops.findIndex((s,k)=>k>0&&(s.drops.length||s.picks.length));if(i>0)next=locMap()[R.stops[i].loc]}
+let s=`<p class="small" style="margin:0"><b>Ve hře:</b> ${inn?crumbs(T.actor.loc):'poloha neznámá'}${h?` <span class="mute">= ${esc(lbl(h))}</span>`:''}</p>`;
+if(h&&h.id!==S.set.pos&&!tInQt())s+=`<div class="row" style="margin-top:6px"><button class="sm" data-act="tlmpos">Převzít polohu ze hry (${esc(lbl(h))})</button></div>`;
+if(q&&q.dest&&(q.state==='ALIGNING'||q.state==='TRAVELING')){s+=`<p class="small" style="margin:6px 0 0"><b>Quantum → ${esc(q.dest.name)}</b>${q.state==='TRAVELING'?` · přílet za <span data-tv="eta">—</span> · <span data-tv="rem">—</span>`:' · zaměřuje'}</p>`;
+if(d&&next)s+=d.id===next.id?`<div class="warn ok" style="margin-bottom:0">Letíš na další zastávku trasy.</div>`:`<div class="warn" style="margin-bottom:0">Letíš na ${esc(lbl(d))}, ale další zastávka trasy je <b>${esc(lbl(next))}</b>.</div>`}
+const c=T.contract,m=c&&tMatchC(c);if(m&&c.obj)s+=`<p class="small" style="margin:6px 0 0"><b>Sledovaný ${kl(m)}:</b> ${esc(c.obj)} <span class="mute">(${c.done}/${c.total} cílů)</span></p>`;
+return`<div class="card tlm">${s}</div>`}
+function tlmKcard(){if(T.st!=='connected'||!T.actor||ui.draft)return'';const c=T.contract;if(!c||!c.title)return'';const m=tMatchC(c);
+return`<div class="card tlm"><p class="small" style="margin:0"><b>Sledovaný ve hře:</b> ${esc(c.title)} <span class="mute">· ${esc(c.giver||'')}</span>${c.obj?`<br>${esc(c.obj)} <span class="mute">(${c.done}/${c.total} cílů)</span>`:''}</p>
+${m?`<p class="small mute" style="margin:6px 0 0">V evidenci jako ${kl(m)}.</p>`:tIsHaul(c)?`<div class="row" style="margin-top:6px"><button class="sm" data-act="tlmdraft">Převzít do evidence</button><span class="small mute">Doplní název, zadavatele a aktuální cíl. Načtení z Game.log zůstává podrobnější.</span></div>`:''}</div>`}
+function tlmPaint(){const el=document.getElementById('tlmdot');if(el){const[c,t]=TST[T.st]||TST.off;el.className='sync '+c;el.textContent=t}
+const parts={sledovani:[['lv-st',lvStatus],['lv-c',lvContract],['lv-l',lvLoc],['lv-s',lvShip],['lv-m',lvMoney],['lv-h',lvHist]],trasa:[['tlmstrip',tlmStrip]],kontrakty:[['tlmk',tlmKcard]]}[tab()]||[];
+for(const[id,f]of parts){const e=document.getElementById(id);if(e){const h=f();if(e._h!==h){e._h=h;e.innerHTML=h}}}tick()}
+function draftFromTlm(c){const d=draftFromLog({id:'',title:c.title,gen:c.giver||'',code:c.id||'',pos:{},obj:c.obj?{dropoff_1:c.obj}:{},oo:[]});
+d.mid='';d.note=c.title;d.hints=[`Převzato z telemetrie hry. Hra posílá jen <b>aktuální cíl</b> sledovaného kontraktu${c.obj?` („${esc(c.obj)}“)`:''} – další položky a místo nakládky zkontroluj v mobiGlasu.`,...d.hints.filter(x=>!/log/i.test(x))];
+if(c.ends){const m=Math.ceil((c.ends-Date.now())/6e4);if(m>0)d.limit=m}return d}
+function tlmSettings(){const st=T.st||'off',sp={};for(const x of S.qtSpeed||[])(sp[x.ship]=sp[x.ship]||[]).push(x.v);
+return`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Telemetrie hry <span class="sync ${(TST[st]||TST.off)[0]}" style="font:500 13px Barlow,sans-serif">${(TST[st]||TST.off)[1]}</span></h3>
+<p class="small" style="margin:0 0 8px">Od verze hry Alpha 5.0 posílá Star Citizen živá data do počítače (oficiální rozhraní CIG). Aplikace z nich ukazuje sledovaný kontrakt, polohu, quantum skok a zůstatek aUEC. Data jen <b>čte</b>, nic ve hře neovládá a nikam je neodesílá.</p>
+<ol class="small" style="margin:0 0 10px;padding-left:20px"><li>Ve hře: <b>Options → Comms, FOIP, VR &amp; Head Tracking</b>, na konci seznamu <b>Game Telemetry = Yes</b>.</li><li>Klikni na <b>Game Telemetry Passphrase</b> (zkopíruje se) a vlož ji sem.</li></ol>
+<div class="row"><label>Passphrase<input type="password" id="tlmpass" autocomplete="off" placeholder="${tlmHasPass?'uložena':'vlož ze hry'}" style="width:240px"></label><button data-act="tlmsavepass">Uložit a připojit</button>
+<label>Port<input type="number" data-set="set.tlmPort" value="${tPort()}" style="width:100px"></label></div>
+<p class="small mute" style="margin:6px 0 10px">Passphrase se ukládá do Správce přihlašovacích údajů Windows, ne do datového souboru. ${tlmHasPass?'<b>Passphrase je uložená.</b>':''}</p>
+<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-set="set.tlmAuto" ${S.set.tlmAuto?'checked':''} style="min-height:auto"> Připojit automaticky po spuštění aplikace</label>
+<label style="flex-direction:row;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" data-set="set.tlmAutoPos" ${S.set.tlmAutoPos?'checked':''} style="min-height:auto"> Polohu v trase přebírat ze hry automaticky (jinak jen nabídne tlačítko)</label>
+<div class="row" style="margin-top:10px">${st==='connected'||st==='connecting'?'<button data-act="tlmoff">Odpojit</button>':`<button data-act="tlmon"${tlmHasPass?'':' disabled'}>Připojit</button>`}${tlmHasPass?'<button class="sm danger" data-act="tlmdelpass">Smazat passphrase</button>':''}</div>
+${Object.keys(sp).length?`<h3 style="font-size:16px;margin:14px 0 6px">Změřená rychlost QT</h3><p class="small mute" style="margin:0 0 6px">Průměr ze skoků delších než 1 Gm (vzdálenost ÷ čas skoku včetně rozjezdu).</p>${Object.entries(sp).map(([ship,v])=>{const avg=v.reduce((a,b)=>a+b,0)/v.length;return`<p style="margin:4px 0">${esc(ship)}: <b>${avg.toFixed(1).replace('.',',')} Gm/min</b> <span class="small mute">(${v.length} ${v.length===1?'skok':v.length<5?'skoky':'skoků'})</span> <button class="sm" data-act="qtuse" data-id="${esc(ship)}">Použít pro výpočet trasy</button></p>`}).join('')}`:''}
+<div class="row" style="margin-top:12px"><button class="sm danger" data-act="tlmclear">${ui.confirm==='tlmclear'?'Opravdu smazat?':'Smazat uloženou historii z telemetrie'}</button><span class="small mute">Historie kontraktů, běhy, měření QT a spárovaná místa.</span></div></div>`}
+
+function render(){applyTheme();header();const t=tab();const V={trasa:vTrasa,kontrakty:vKontrakty,manifest:vManifest,zaznamy:vZaznamy,sledovani:vSledovani,nastaveni:vNastaveni,navod:vNavod}[t];
+document.getElementById('app').innerHTML=(ui.upd?`<div class="banner" style="background:var(--ok)">Je k dispozici nová verze ${esc(ui.upd.version)}${appVer?' (máš '+esc(appVer)+')':''}.<button data-act="updnow">${ui.updBusy?'Stahuji a instaluji…':'Aktualizovat a restartovat'}</button>${ui.updBusy?'':'<button data-act="updlater">Později</button>'}</div>`:'')+(S.sample?`<div class="banner">Ukázková data, aby bylo vidět, jak nástroj funguje.<button data-act="clearsample">Smazat a začít načisto</button></div>`:'')+V();if(HAS_TLM)tlmPaint()}
 
 /* ukládání: localStorage + db artefaktu */
 let db=null,saving=false,pend=false,timer=null,lastJson='',syncCls='',syncTxt='načítám…';
@@ -566,7 +705,9 @@ if(snap.exists){const j=snap.data().json;if(typeof j==='string'&&j!==lastJson&&!
 else if(!snap.metadata.fromCache)flush()},()=>{clearTimeout(to);setSync('err','úložiště nedostupné')})}
 /* desktop: data v souboru, okno navrchu */
 let dataPath='',onTop=false;try{onTop=localStorage.getItem('hp-ontop')==='1'}catch(e){}
-if(TAURI){inv('load_state').then(j=>{if(j){try{const n=JSON.parse(j);if(n&&n.v){S=n;render()}}catch(e){}}else{inv('save_state',{json:JSON.stringify(S)})}setSync('ok','uloženo')}).catch(()=>setSync('err','soubor nedostupný'));
+if(TAURI){inv('load_state').then(j=>{if(j){try{const n=JSON.parse(j);if(n&&n.v){S=n;render()}}catch(e){}}else{inv('save_state',{json:JSON.stringify(S)})}setSync('ok','uloženo')}).catch(()=>setSync('err','soubor nedostupný')).finally(()=>{if(!HAS_TLM)return;
+window.__TAURI__.event.listen('tlm',e=>{T=e.payload||{st:'off'};tlmProcess(T);tlmPaint()});
+inv('tlm_has_pass').then(h=>{tlmHasPass=!!h;if(h&&S.set.tlmAuto)tlmStart();else if(tab()==='sledovani'||tab()==='nastaveni')render()}).catch(()=>{})});
 inv('data_path').then(p=>{dataPath=p;if(tab()==='nastaveni')render()});if(onTop)inv('set_always_on_top',{on:true}).catch(()=>{})}
 
 const setPath=(path,val)=>{const[a,b]=path.split('.');S[a][b]=val};
@@ -578,12 +719,12 @@ if(t.dataset.l!==undefined&&ui.draft){const[i,k]=t.dataset.l.split('.'),ln=ui.dr
 if(t.dataset.f!==undefined)ui.logForm[t.dataset.f]=t.type==='checkbox'?t.checked:t.value});
 document.addEventListener('change',e=>{const t=e.target;
 if(t.dataset.f!==undefined)ui.logForm[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;
-if(t.dataset.set){const n=['ship.cap','ship.maxBox','set.speed','set.stop','set.surf'].includes(t.dataset.set);setPath(t.dataset.set,n?num(t.value):t.value);save();render()}
+if(t.dataset.set){const n=['ship.cap','ship.maxBox','set.speed','set.stop','set.surf','set.tlmPort'].includes(t.dataset.set);setPath(t.dataset.set,t.type==='checkbox'?t.checked:n?num(t.value):t.value);save();render()}
 if(t.dataset.status){const c=C(t.dataset.status);c.status=t.value;save();render()}});
 
 function logAdd(oid,act,scu,loc,note){S.log.push({id:uid(),t:Date.now(),oid,act,scu:+scu,loc,note:note||''})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,i=+b.dataset.i;
-if(a!=='delc'&&a!=='reset')ui.confirm=null;if(a==='newc'||a==='cancelc'||a==='savec'){ui.logMsg='';ui.logCands=null}
+if(a!=='delc'&&a!=='reset'&&a!=='tlmclear')ui.confirm=null;if(a==='newc'||a==='cancelc'||a==='savec'){ui.logMsg='';ui.logCands=null}
 if(a==='newc'){ui.draft={giver:GIVERS[0],type:'Planetary',reward:'',maxBox:S.ship.maxBox||8,limit:'',server:'',note:'',lines:[{com:'',from:S.set.pos,to:'patch',scu:'',boxes:{}}]}}
 else if(a==='editc'){const c=C(id);ui.draft={...c,lines:S.orders.filter(o=>o.cid===id).map(o=>({...o,boxes:{...o.boxes}}))};scrollTo(0,0)}
 else if(a==='addline'){const p=ui.draft.lines[ui.draft.lines.length-1];ui.draft.lines.push({com:'',from:p?.from||S.set.pos,to:p?.to||'patch',scu:'',boxes:{}})}
@@ -605,6 +746,18 @@ else if(a==='addlog'){const f=ui.logForm,oid=f.oid||activeOrders()[0]?.id;if(!oi
 logAdd(oid,f.act||'load',f.scu,f.loc||S.set.pos,f.note);S.set.pos=f.loc||S.set.pos;ui.logForm={oid};save()}
 else if(a==='ontop'&&TAURI){onTop=!onTop;try{localStorage.setItem('hp-ontop',onTop?'1':'0')}catch(e){}inv('set_always_on_top',{on:onTop}).catch(()=>{})}
 else if(a==='mapview'){mapView=id}
+else if(a==='tlmon'){tlmStart()}
+else if(a==='tlmoff'){tlmStop()}
+else if(a==='tlmsavepass'&&TAURI){const v=(document.getElementById('tlmpass')||{}).value||'';if(!v.trim()){b.textContent='Nejdřív vlož passphrase';return}
+inv('tlm_set_pass',{pass:v}).then(()=>{tlmHasPass=true;S.set.tlmAuto=S.set.tlmAuto!==false;save();render();tlmStart()}).catch(e=>alertBox('Passphrase se nepodařilo uložit: '+e));return}
+else if(a==='tlmdelpass'&&TAURI){tlmStop();inv('tlm_set_pass',{pass:''}).then(()=>{tlmHasPass=false;render()}).catch(e=>alertBox('Passphrase se nepodařilo smazat: '+e));return}
+else if(a==='tlmpos'){const h=tHere();if(h){S.set.pos=h.id;save()}}
+else if(a==='tlmpair'){const inn=tInner();if(inn){S.tlmLoc=S.tlmLoc||{};S.tlmLoc[inn.id]=S.set.pos;save()}}
+else if(a==='tlmdraft'){if(T.contract&&T.contract.title){ui.draft=draftFromTlm(T.contract);ui.logMsg='';ui.logCands=null;if(tab()!=='kontrakty'){location.hash='#kontrakty';return}scrollTo(0,0)}}
+else if(a==='runstart'){if(!T.actor){alertBox('Běh jde začít jen s připojenou hrou.');return}S.run={t0:Date.now(),uec0:T.actor.uec};save()}
+else if(a==='runstop'&&S.run){const r=S.run,u=T.actor?T.actor.uec:(r.uec1??r.uec0);S.runs=S.runs||[];S.runs.unshift({t0:r.t0,t1:Date.now(),uec0:r.uec0,uec1:u,d:u-r.uec0,ship:(T.ship&&T.ship.name)||S.ship.name});if(S.runs.length>100)S.runs.length=100;S.run=null;save()}
+else if(a==='qtuse'){const v=(S.qtSpeed||[]).filter(x=>x.ship===id).map(x=>x.v);if(v.length){S.set.speed=Math.round(v.reduce((x,y)=>x+y,0)/v.length*2)/2||S.set.speed;save();alertBox('Rychlost QT pro výpočet trasy: '+S.set.speed+' Gm/min.')}}
+else if(a==='tlmclear'){if(ui.confirm!=='tlmclear'){ui.confirm='tlmclear'}else{S.tlmHist=[];S.runs=[];S.qtSpeed=[];S.tlmLoc={};S.run=null;ui.confirm=null;save()}}
 else if(a==='setpos'){S.set.pos=id;save()}
 else if(a==='logread'&&TA()){b.textContent='Načítám…';TA().invoke('read_game_log',{path:S.set.glog||GLOG_DEFAULT}).then(handleLog).catch(e=>{ui.logMsg='Game.log se nepodařilo přečíst: '+e+'. Zkontroluj cestu v Nastavení.';ui.logCands=null;render()});return}
 else if(a==='logpick'){const c=(ui.logCands||[]).find(x=>x.id===id);if(c){ui.draft=draftFromLog(c);ui.logCands=null;scrollTo(0,0)}}

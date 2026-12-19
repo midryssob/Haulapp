@@ -10,8 +10,19 @@ Neoficiální fanouškovský nástroj, bez vazby na Cloud Imperium Games ani Rob
 - Data se průběžně ukládají do souboru `%APPDATA%\cz.haulingpyro.app\hauling-pyro.json`.
 - Záloha jedním tlačítkem do složky Dokumenty, obnova z libovolného souboru zálohy.
 - **Načíst kontrakt z Game.log** (záložka Kontrakty): předvyplní zadavatele, typ, max. box a všechna místa nakládky i vykládky (i kontrakty typu *Multi→Single* a *Single→Multi*). Místa se poznají podle polohy značek; aplikace má výchozí katalog míst v Pyru a učí se další – z kontraktů, kde je log jmenuje, a z míst, která ručně opravíš. Množství SCU zapisuje hra jen u kontraktu, který byl při přijetí **sledovaný (tracked)**; u více nakládek uvádí jen celkový součet (aplikace ho rozdělí rovnoměrně k úpravě). Odměnu a časový limit hra do logu nezapisuje.
+- **Sledování hry (od 1.6.0, Star Citizen Alpha 5.0+)**: napojení na oficiální telemetrii hry. Nová záložka *Sledování* ukazuje sledovaný kontrakt (aktuální cíl, splněné cíle, odpočet), polohu, quantum skok (cíl, čas do příletu, zbývající vzdálenost), palivo a zůstatek aUEC; měří *běhy* (skutečný výdělek a aUEC/h). U haulingu je to jen doplněk: na Trase ukáže polohu ze hry a upozorní, když quantum skok míří jinam než na další zastávku; sledovaný kontrakt jde převzít do evidence; aplikace měří rychlost QT lodi pro výpočet trasy. Podrobnosti níže.
 - **Vzhled**: světlý, tmavý nebo podle nastavení Windows (Nastavení → Vzhled).
 - **Návod** (poslední záložka): popis všech funkcí, tipy a seznam změn ve verzích. Při vydání verze, která mění funkce, se aktualizuje i návod (konstanta `GUIDE_VER` a sekce „Změny ve verzích“ v `src/index.html`).
+
+## Telemetrie hry – co aplikace dělá s daty
+- **Zapnutí** je na hráči: ve hře *Options → Comms, FOIP, VR & Head Tracking → Game Telemetry = Yes*, passphrase (*Game Telemetry Passphrase*) se vloží v aplikaci v Nastavení. Bez toho se aplikace ke hře nepřipojí.
+- Aplikace se připojuje jen k počítači, na kterém běží (`127.0.0.1`, port 2942 nebo podle Nastavení).
+- Data **jen čte**. Nepoužívá ovládání hry (`TriggerGameAction`), nic neautomatizuje a nemění herní soubory.
+- Používá jen to, co zobrazuje: polohu, sledovaný kontrakt, stav quantum skoku, palivo a zůstatek aUEC. Neodesílá je nikam, ani autorovi.
+- **Uchovává:** historii naposledy sledovaných kontraktů (max. 40), běhy (max. 100), měření rychlosti QT (max. 60) a ručně spárovaná místa – v datovém souboru aplikace v počítači. Smažeš je v *Nastavení → Telemetrie hry → Smazat uloženou historii*, nebo celým smazáním dat aplikace. Passphrase je ve Správci přihlašovacích údajů Windows, smažeš ji tlačítkem *Smazat passphrase*.
+- **Omezení:** rozhraní je nové a CIG ho může s patchem hry měnit. Nedává seznam všech přijatých kontraktů, nesledované kontrakty ani obsah nákladového prostoru – proto zůstává načítání z Game.log.
+- **Podpora a ochrana dat:** hlášení chyb a dotazy přes [Issues tohoto repozitáře](https://github.com/midryssob/Haulapp/issues).
+- Používá Star Citizen SDK od Cloud Imperium Games pod licencí *Star Citizen Developer Terms and Licence* – viz `THIRD_PARTY.md` a složku `licenses`. Hauling Pyro je nezávislý projekt, RSI ani CIG ho neschvalují ani nepodporují.
 
 ## Sestavení přes GitHub (bez instalace čehokoli na PC)
 1. Na github.com založ nový repozitář (třeba `hauling-pyro`).
@@ -41,12 +52,14 @@ Soukromý klíč pečlivě uschovej. Při jeho ztrátě už nepůjde vydat aktua
 ## Úpravy aplikace
 Celá aplikace je v jednom souboru `src/index.html`. Po úpravě stačí nahrát změnu na GitHub a sestavení proběhne znovu.
 
-Lokální vývoj (volitelné): nainstaluj Node.js a Rust (rustup.rs) a spusť `npm install` a pak `npm run dev`.
+Lokální vývoj (volitelné): nainstaluj Node.js, Rust (rustup.rs) a `protoc` (Protocol Buffers, potřebuje ho Star Citizen SDK) a spusť `npm install` a pak `npm run dev`.
 
 ## Struktura
 ```
 src/index.html                     aplikace (HTML + JS)
-src-tauri/src/lib.rs               ukládání souboru, záloha, okno navrchu
+src-tauri/src/lib.rs               ukládání souboru, záloha, okno navrchu, příkazy telemetrie
+src-tauri/src/telemetry.rs         připojení k telemetrii hry (Star Citizen SDK), jen čtení
+licenses/                          licence Star Citizen SDK (instalují se s aplikací)
 src-tauri/tauri.conf.json          název, okno, instalátor
 src-tauri/icons/                   ikony
 .github/workflows/build-windows.yml  automatické sestavení

@@ -21,6 +21,12 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # protoc potřebuje Star Citizen SDK (sc-telemetry-proto) při sestavení
+      - uses: arduino/setup-protoc@v3
+        with:
+          version: '29.x'
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
