@@ -112,7 +112,7 @@ const STATUS={open:'Aktivní',paid:'Odevzdáno',fail:'Selhalo',nospawn:'Nespawnu
 const COMM=['Agricium','Aluminum','Beryl','Carbon','Copper','Corundum','Diamond','Gold','Hephaestanite','Hydrogen Fuel','Iron','Laranite','Medical Supplies','Pressurized Ice','Processed Food','Quantum Fuel','Quartz','Scrap','Ship Ammunition','Silicon','Stims','Tin','Titanium','Tungsten','Waste','Water'];
 const COLORS=['#e4572e','#2e86ab','#a23b72','#3b8f5a','#c79a1d','#6a4c93','#1b998b','#8d6346','#d1495b','#00798c'];
 const HAS_TLM=!!(window.__TAURI__&&window.__TAURI__.core&&window.__TAURI__.event);
-const TABS=[['trasa','Trasa'],['kontrakty','Kontrakty'],['manifest','Manifest'],['zaznamy','Záznamy'],['sledovani','Sledování'],['nastaveni','Nastavení'],['navod','Návod']].filter(t=>t[0]!=='sledovani'||HAS_TLM);
+const TABS=[['trasa','Trasa'],['kontrakty','Kontrakty'],['manifest','Manifest'],['zaznamy','Záznamy'],['rafinace','Rafinace'],['sledovani','Sledování'],['nastaveni','Nastavení'],['navod','Návod']].filter(t=>t[0]!=='sledovani'||HAS_TLM);
 /* lokace: id, název, skupina, detail, kotva (uzel matice), max box výtahu (0 = neznámý), povrch */
 const LRAW=[
 ['ruin','Ruin Station','Stanice','Terminus · orbita','T',32,0,1],['orbit','Orbituary','Stanice','Bloom · orbita','BL',32,0,1],
@@ -147,7 +147,7 @@ log:[{id:'l1',t:t-6e5,oid:'o1',act:'load',scu:16,loc:'check',note:''}]}}
 function empty(){return{v:1,seq:0,ship:{name:'Moje loď',cap:96,maxBox:16},set:{speed:10,stop:6,surf:4,pos:'check',end:''},customLocs:[],contracts:[],orders:[],log:[]}}
 let S;try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!S||!S.v)S=sample();
-const ui={draft:null,confirm:null,logForm:{}};
+const ui={draft:null,confirm:null,logForm:{},refDraft:null,refTo:{},refSale:{}};
 let themeOwned=false;try{themeOwned=['light','dark'].includes(localStorage.getItem('hp-theme'))}catch(e){}
 function applyTheme(){const t=(S.set&&S.set.theme)||'system',r=document.documentElement;if(t==='light'||t==='dark'){r.dataset.theme=t;themeOwned=true}else if(themeOwned){delete r.dataset.theme;themeOwned=false}try{localStorage.setItem('hp-theme',t)}catch(e){}}
 
@@ -329,9 +329,9 @@ try{const u=await U.check();if(u){ui.upd=u;render()}else if(manual)alertBox('Má
 if(window.__TAURI__){try{window.__TAURI__.app.getVersion().then(v=>{appVer=v;if(tab()==='nastaveni'||tab()==='navod')render()})}catch(e){}setTimeout(()=>checkUpd(false),4000)}
 
 /* ===== Návod – aktualizovat s každou verzí, která mění funkce ===== */
-const GUIDE_VER='1.6.0';
+const GUIDE_VER='1.7.0';
 function vNavod(){const desk=!!TA();const sec=(id,t,body)=>`<section class="card guide" id="g-${id}"><h2>${t}</h2>${body}</section>`;
-const toc=[['start','Rychlý start'],['kontrakty','Kontrakty'],['log','Načtení z Game.log'],['trasa','Trasa'],['mapa','Mapa'],['manifest','Manifest'],['zaznamy','Záznamy'],...(desk?[['sledovani','Sledování hry']]:[]),['nastaveni','Nastavení'],['limity','Tipy a omezení'],['zmeny','Změny ve verzích']];
+const toc=[['start','Rychlý start'],['kontrakty','Kontrakty'],['log','Načtení z Game.log'],['trasa','Trasa'],['mapa','Mapa'],['manifest','Manifest'],['zaznamy','Záznamy'],['rafinace','Rafinace'],...(desk?[['sledovani','Sledování hry']]:[]),['nastaveni','Nastavení'],['limity','Tipy a omezení'],['zmeny','Změny ve verzích']];
 return`<div class="guide-head"><h2 style="font-size:28px">Návod k aplikaci Hauling Pyro</h2><p class="mute">Evidence hauling kontraktů a plánovač trasy pro Star Citizen, systém Pyro. Návod odpovídá verzi ${GUIDE_VER}${appVerTxt()}.</p>
 <nav class="scroll toc">${toc.map(([i,t])=>`<a href="#navod" data-act="gjump" data-id="g-${i}">${t}</a>`).join('')}</nav></div>
 ${sec('start','Rychlý start',`<ol>
@@ -371,6 +371,14 @@ ${sec('manifest','Manifest',`<p>Co je právě na palubě, seskupené a barevně 
 ${sec('zaznamy','Záznamy a statistiky',`<ul><li>Chronologický log naložení, vyložení a <b>ztrát</b> (např. když autoload „ztratí“ náklad). Ze záznamů se počítá stav nákladu i trasa.</li>
 <li>Ruční záznam přidáš formulářem; chybný záznam smažeš křížkem.</li>
 <li>Statistiky: vyplacené aUEC, odevzdané kontrakty, vyložené SCU, ztráty, počet nespawnutých kontraktů a výdělek podle zadavatele.</li></ul>`)}
+${sec('rafinace','Rafinace',`<p>Evidence zakázek v rafinérii (work orders). Hra je nikam nezapisuje, takže údaje opíšeš z nabídky (quote) na terminálu rafinérie.</p>
+<ol><li>V záložce <b>Rafinace</b> dej <b>+ Nová zakázka</b>.</li>
+<li>Vyber rafinérii a metodu, zadej dobu zpracování (h + min) a cenu. U každé rudy vyplň surovinu a <b>výstup SCU</b> z nabídky. Když jsi zakázku spustil už dřív, vyplň <b>Spuštěno před (min)</b>.</li>
+<li>Aplikace odpočítává čas a ukáže, kdy bude hotovo (dnes / zítra, hodina).${desk?' Po dokončení přijde <b>oznámení Windows</b> (vypneš v Nastavení → Rafinace) – aplikace musí běžet, stačí minimalizovaná.':' Po dokončení se v aplikaci ukáže pruh – stránka musí být otevřená.'}</li>
+<li><b>Do trasy</b> – zvol, kam rafinovanou rudu vezeš prodat, a zakázka se přidá do evidence haulingu jako vlastní náklad (zadavatel „Jiný“). Trasa pak naplánuje vyzvednutí v rafinérii i cestu k prodeji.</li>
+<li>Po vyzvednutí dej <b>Vyzvednuto</b>, po prodeji zadej utrženou částku a <b>Prodáno</b>. Aplikace spočítá zisk (prodej minus cena rafinace) a navázaný kontrakt v evidenci označí jako odevzdaný.</li></ol>
+<ul><li>U každé rudy se ukazuje <b>bonus výtěžnosti</b> rafinérie podle UEX. Všech pět rafinérií v Pyru (Checkmate, Orbituary, Ruin, Stanton Gateway, Nyx Gateway) má podle UEX stejné bonusy.</li>
+<li>Tabulka <b>Metody rafinace</b> srovnává rychlost, cenu a výtěžnost všech devíti metod. Popisky ve hře jsou nepřesné – rozhoduje nabídka terminálu.</li></ul>`)}
 ${desk?sec('sledovani','Sledování hry (telemetrie)',`<p>Od verze hry <b>Alpha 5.0</b> posílá Star Citizen živá data do počítače přes oficiální rozhraní Cloud Imperium Games. Aplikace je jen <b>čte</b>: nic ve hře neovládá, nemačká za tebe žádné akce a data nikam neodesílá.</p>
 <ol><li>Ve hře otevři <b>Options → Comms, FOIP, VR &amp; Head Tracking</b> a na konci seznamu nastav <b>Game Telemetry</b> na <b>Yes</b>.</li>
 <li>Klikni na <b>Game Telemetry Passphrase</b> – zkopíruje se do schránky.</li>
@@ -391,13 +399,14 @@ ${sec('nastaveni','Nastavení',`<ul><li><b>Loď</b> – název, kapacita SCU a n
 <li><b>Vzhled</b> – světlý, tmavý, nebo podle nastavení Windows.</li>
 <li><b>Výpočet trasy</b> – rychlost quantum skoku, režie zastávky a příplatek za povrch.</li>
 <li><b>Vlastní lokace</b> – doplníš místo, které v seznamu chybí (nejbližší těleso, povrch, externí výtah, max. box).</li>
-${desk?'<li><b>Aplikace</b> – číslo verze a ruční kontrola aktualizací. Nové verze se hledají i automaticky při spuštění; aktualizace se po potvrzení sama stáhne, nainstaluje a aplikaci restartuje.</li><li><b>Game.log</b> – cesta k souboru logu hry.</li><li><b>Telemetrie hry</b> – passphrase ze hry, port, automatické připojení, automatické přebírání polohy, změřená rychlost QT a smazání uložené historie.</li>':''}
+${desk?'<li><b>Aplikace</b> – číslo verze a ruční kontrola aktualizací. Nové verze se hledají i automaticky při spuštění; aktualizace se po potvrzení sama stáhne, nainstaluje a aplikaci restartuje.</li><li><b>Game.log</b> – cesta k souboru logu hry.</li><li><b>Rafinace</b> – oznámení Windows po dokončení zakázky.</li><li><b>Telemetrie hry</b> – passphrase ze hry, port, automatické připojení, automatické přebírání polohy, změřená rychlost QT a smazání uložené historie.</li>':''}
 <li><b>Záloha dat</b> – ${desk?'uložení zálohy do složky Dokumenty':'stažení zálohy'}, kopírování do schránky a obnova ze souboru. ${desk?'Data se průběžně ukládají do souboru v počítači.':'Data jsou uložená v prohlížeči – zálohuj je.'}</li></ul>`)}
 ${sec('limity','Tipy a omezení',`<ul><li>Vzdálenosti, seznam výtahů a jejich max. boxy jsou z UEX (Powered by UEX) a jsou přibližné. UEX vede Pyro IV a Pyro V na stejné pozici.</li>
 <li>Formát Game.log se může s patchem hry změnit. Když načítání přestane fungovat, je potřeba aktualizace aplikace.</li>
 ${desk?'<li>Okno aplikace lze mít vedle hry – hru spusť v režimu <i>Borderless</i>.</li><li>Při prvním spuštění instalátoru může Windows SmartScreen zobrazit varování; zvol <i>Další informace → Přesto spustit</i>.</li>':''}
 <li>Neoficiální fanouškovský nástroj, bez vazby na Cloud Imperium Games.</li></ul>`)}
 ${sec('zmeny','Změny ve verzích',`<dl class="chg">
+<dt>1.7.0</dt><dd>Záložka Rafinace: zakázky v rafinérii s odpočtem a oznámením o dokončení, bonusy výtěžnosti z UEX, srovnání metod, převod hotové zakázky do trasy, evidence prodeje a zisku.</dd>
 <dt>1.6.0</dt><dd>Napojení na oficiální telemetrii hry (Alpha 5.0+): nová záložka Sledování (sledovaný kontrakt s odpočtem, poloha, quantum skok, palivo, zůstatek aUEC, měření běhů v aUEC/h). Doplněk haulingu: poloha a kontrola cíle skoku na Trase, převzetí sledovaného kontraktu do evidence, změřená rychlost QT.</dd>
 <dt>1.5.0</dt><dd>Číslování kontraktů vždy od K1 bez mezer (jen aktivní kontrakty).</dd>
 <dt>1.4.0</dt><dd>Záložka Návod s popisem funkcí a seznamem změn.</dd>
@@ -560,6 +569,7 @@ return`<div class="grid2"><div class="card"><h3 style="font-size:18px;margin-bot
 <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-f="cl_s" ${ui.logForm.cl_s?'checked':''} style="min-height:auto"> na povrchu</label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-f="cl_e" ${ui.logForm.cl_e?'checked':''} style="min-height:auto"> externí výtah</label><button data-act="addloc">Přidat</button></div>
 ${(S.customLocs||[]).map(l=>`<p style="margin:8px 0 0">${esc(lbl(l))} <span class="mute small">u ${NODES[l.a]}${l.s?' · povrch':''}</span> <button class="sm danger" data-act="delloc" data-id="${l.id}">Smazat</button></p>`).join('')}</div>
 ${TA()?`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Aplikace</h3><p style="margin:0 0 8px">Verze <b>${esc(appVer||'?')}</b>. Nové verze se hledají automaticky při každém spuštění.</p><button data-act="updcheck">Zkontrolovat aktualizace</button></div>`:''}
+${TA()?`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Rafinace</h3><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-set="set.refNtf" ${S.set.refNtf!==false?'checked':''} style="min-height:auto"> Upozornit oznámením Windows, když je rafinace hotová</label><p class="small mute">Funguje, když aplikace běží (i minimalizovaná). Odpočet ve hře běží i po odhlášení.</p></div>`:''}
 ${HAS_TLM?tlmSettings():''}
 ${TA()?`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Game.log</h3><label>Cesta k souboru Game.log<input data-set="set.glog" value="${esc(S.set.glog||GLOG_DEFAULT)}" style="width:100%"></label><p class="small mute">Výchozí instalace: ${esc(GLOG_DEFAULT)}. Soubor je ve složce LIVE vedle StarCitizen_Launcher. Aplikace ho jen čte.</p></div>`:''}
 <div class="card"><h3 style="font-size:18px;margin-bottom:8px">Záloha dat</h3>
@@ -567,6 +577,82 @@ ${TA()?`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Game.log<
 <textarea id="imp" placeholder="Sem vlož zálohu (JSON)"></textarea><div class="row" style="margin-top:8px"><button data-act="import">Nahradit data zálohou</button>
 <button class="danger" data-act="reset">${ui.confirm==='reset'?'Opravdu vše smazat?':'Smazat všechna data'}</button></div></div></div>
 <p class="small mute">${TAURI?`Data se průběžně ukládají do souboru <code>${esc(dataPath)}</code>. Záloha se uloží do složky Dokumenty.`:'Data se ukládají jen v tomto prohlížeči na tomto zařízení. Pro přenos jinam nebo zálohu použij Stáhnout zálohu / Načíst ze souboru.'} Lokace, maximální boxy výtahů a vzdálenosti v Gm pocházejí z <a href="https://uexcorp.space" target="_blank" rel="noopener">UEX</a> (stav listopad 2026). Označení (E) = stanice s externím nákladním výtahem (podle UEX, pole loading dock). UEX uvádí Pyro IV a Pyro V na téže pozici, proto mají v trase nulovou vzdálenost.</p>`}
+
+/* ===== Rafinace: zakázky v rafinérii (work orders) ===== */
+/* metody: rychlost / cena / výtěžnost podle starcitizen.tools (herní popisky jsou nepřesné – rozhoduje nabídka terminálu) */
+const RMETH=[['Dinyx Solventation','velmi pomalá','nízká','vysoká'],['Ferron Exchange','pomalá','střední','vysoká'],['Pyrometric Chromalysis','pomalá','vysoká','vysoká'],['Thermonatic Deposition','pomalá','nízká','střední'],['Electrostarolysis','střední','střední','střední'],['Gaskin Process','rychlá','vysoká','střední'],['Kazen Winnowing','střední','nízká','nízká'],['Cormack Method','rychlá','střední','nízká'],['XCR Reaction','rychlá','vysoká','nízká']];
+/* rafinérie v Pyru a bonus výtěžnosti v % podle UEX (refineries_yields, stav 18. 12. 2026; všech pět stanic má stejné hodnoty) */
+const REFS=['check','orbit','ruin','sgw','ngw'];
+const RY0={Agricium:-8,Aluminum:-4,Bexalite:-2,Borase:1,Copper:-5,Corundum:-5,Gold:-3,Iron:-5,Laranite:2,Quantainium:2,Tungsten:4};
+const RYIELD=Object.fromEntries(REFS.map(r=>[r,RY0]));
+const ORES=['Agricium','Aluminum','Beryl','Bexalite','Borase','Copper','Corundum','Gold','Hephaestanite','Iron','Laranite','Quantainium','Quartz','Taranite','Titanium','Tungsten'];
+const RST={run:'Běží',ready:'Hotovo k vyzvednutí',picked:'Vyzvednuto',sold:'Prodáno',closed:'Uzavřeno'};
+const rEnd=r=>r.start+(+r.dur||0)*6e4;
+const rState=r=>r.status==='run'&&Date.now()>=rEnd(r)?'ready':r.status;
+const rOut=r=>(r.items||[]).reduce((a,i)=>a+(+i.out||0),0);
+const rRaw=r=>(r.items||[]).reduce((a,i)=>a+(+i.raw||0),0);
+const oreKey=s=>{const n=normN(s);return Object.keys(RY0).find(k=>normN(k)===n)||ORES.find(k=>normN(k)===n)||''};
+const ryOf=(loc,ore)=>{const t=RYIELD[loc];const k=oreKey(ore);return t&&k&&k in t?t[k]:null};
+const hm=m=>{m=Math.max(0,Math.round(m));const h=Math.floor(m/60);return h?`${h} h ${m%60} min`:`${m} min`};
+const clock=t=>{const d=new Date(t),now=new Date(),same=d.toDateString()===now.toDateString(),tom=new Date(now.getTime()+864e5).toDateString()===d.toDateString();
+return`${same?'dnes':tom?'zítra':d.getDate()+'. '+(d.getMonth()+1)+'.'} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+function refDefaultLoc(){const h=typeof tHere==='function'&&T&&T.actor?tHere():null;if(h&&REFS.includes(h.id))return h.id;return REFS.includes(S.set.pos)?S.set.pos:'check'}
+function refNew(){return{loc:refDefaultLoc(),method:'Dinyx Solventation',dh:'',dm:'',ago:'',cost:'',note:'',items:[{ore:'',raw:'',out:''}]}}
+/* upozornění na dokončení: Windows notifikace (desktop) + pruh v aplikaci */
+const NTF=()=>window.__TAURI__&&window.__TAURI__.notification;
+async function notify(title,body){const N=NTF();if(!N)return;try{let ok=await N.isPermissionGranted();if(!ok)ok=(await N.requestPermission())==='granted';if(ok)N.sendNotification({title,body})}catch(e){}}
+function refCheck(){const af=document.activeElement,foc=af&&af.matches&&af.matches('input,select,textarea');if(ui.refPending&&!foc){ui.refPending=false;render()}let ch=false;for(const r of S.ref||[]){if(r.status==='run'&&!r.ntf&&Date.now()>=rEnd(r)){r.ntf=1;ch=true;
+const what=(r.items||[]).map(i=>`${i.out||'?'} SCU ${i.ore}`).join(', ');if(S.set.refNtf!==false)notify('Rafinace hotová – '+lname(r.loc),what||'Zakázka je připravená k vyzvednutí.');ui.refBanner=`Rafinace na ${lname(r.loc)} je hotová: ${what}.`}}
+if(ch){save();const a=document.activeElement;if(!a||!a.matches('input,select,textarea'))render();else ui.refPending=true}}
+const refMHint=me=>{const m=RMETH.find(x=>x[0]===me);return m?`${esc(m[0])}: rychlost ${m[1]}, cena ${m[2]}, výtěžnost ${m[3]}.`:''};
+const refBHint=(loc,ore)=>{const b=ryOf(loc,ore);return b===null?'':`Bonus rafinérie pro ${esc(oreKey(ore))}: <b style="color:${b>0?'var(--ok)':b<0?'var(--flare)':'var(--ink)'}">${b>0?'+':''}${b} %</b> (UEX)`};
+function refHints(){const d=ui.refDraft;if(!d)return;const m=document.getElementById('rmh');if(m)m.innerHTML=refMHint(d.method);d.items.forEach((it,i)=>{const e=document.getElementById('rb-'+i);if(e)e.innerHTML=refBHint(d.loc,it.ore)})}
+function refForm(){const d=ui.refDraft,refOpts=REFS.map(id=>[id,lname(id)]);
+return`<div class="card"><h2 style="font-size:22px;margin-bottom:6px">${d.id?'Upravit zakázku':'Nová zakázka v rafinérii'}</h2>
+<p class="small mute" style="margin:0 0 10px">Údaje opiš z nabídky (quote) na terminálu rafinérie: výstup SCU, cenu a dobu zpracování. Hra je do logu ani telemetrie neposílá.</p>
+<div class="row"><label>Rafinérie<select data-r="loc">${opts(refOpts,d.loc)}</select></label><label>Metoda<select data-r="method">${opts(RMETH.map(x=>x[0]),d.method)}</select></label>
+<label>Doba h<input type="number" min="0" data-r="dh" value="${esc(d.dh)}" style="width:80px"></label><label>min<input type="number" min="0" max="59" data-r="dm" value="${esc(d.dm)}" style="width:80px"></label>
+<label>Cena aUEC<input type="number" min="0" data-r="cost" value="${esc(d.cost)}" style="width:120px"></label>${d.id?'':`<label>Spuštěno před (min)<input type="number" min="0" data-r="ago" value="${esc(d.ago)}" placeholder="0" style="width:110px"></label>`}</div>
+<p class="small mute" id="rmh" style="margin:6px 0 0">${refMHint(d.method)}</p>
+${d.items.map((it,i)=>{const b=ryOf(d.loc,it.ore);return`<div class="line"><div class="row"><label>Ruda<input list="ores" data-ri="${i}.ore" value="${esc(it.ore)}" style="width:170px"></label>
+<label>Surovina SCU<input type="number" min="0" step="0.01" data-ri="${i}.raw" value="${esc(it.raw)}"></label><label>Výstup SCU<input type="number" min="0" step="0.01" data-ri="${i}.out" value="${esc(it.out)}"></label>
+${d.items.length>1?`<button class="sm danger" data-act="refdelitem" data-i="${i}">Odebrat</button>`:''}</div>
+<p class="small mute" id="rb-${i}" style="margin:6px 0 0">${refBHint(d.loc,it.ore)}</p></div>`}).join('')}
+<datalist id="ores">${ORES.map(o=>`<option value="${o}">`).join('')}</datalist>
+<label style="margin-top:8px">Poznámka<input data-r="note" value="${esc(d.note)}"></label>
+<div class="row" style="margin-top:10px"><button data-act="refadditem">+ Další ruda</button><span style="flex:1"></span><button data-act="refcancel">Zrušit</button><button class="pri" data-act="refsave">Uložit zakázku</button></div></div>`}
+function vRafinace(){const L=(S.ref||[]).slice(),act=L.filter(r=>['run','ready','picked'].includes(rState(r)));
+const run=act.filter(r=>rState(r)==='run').sort((a,b)=>rEnd(a)-rEnd(b)),ready=act.filter(r=>rState(r)==='ready'),picked=act.filter(r=>rState(r)==='picked');
+const done=L.filter(r=>r.status==='sold'||r.status==='closed').sort((a,b)=>(b.t1||0)-(a.t1||0));
+const cost=L.reduce((a,r)=>a+(+r.cost||0),0),sold=done.reduce((a,r)=>a+(+r.sale||0),0),costDone=done.filter(r=>r.status==='sold').reduce((a,r)=>a+(+r.cost||0),0);
+let h=ui.refBanner?`<div class="banner" style="background:var(--ok)">${esc(ui.refBanner)}<button data-act="refbanner">OK</button></div>`:'';
+h+=`<div class="sum"><div><b>${run.length}</b>běží</div><div><b>${ready.length}</b>hotovo k vyzvednutí</div>${run.length?`<div><b>${clock(rEnd(run[0]))}</b>nejbližší dokončení</div>`:''}<div><b>${fmt(ready.concat(picked).reduce((a,r)=>a+rOut(r),0))} SCU</b>čeká na vyzvednutí / prodej</div><div><b class="${sold-costDone>=0?'save':''}">${fmt(sold-costDone)}</b>aUEC zisk z prodaných</div></div>`;
+h+=ui.refDraft?refForm():`<div class="row" style="margin-bottom:10px"><button class="pri" data-act="refnew">+ Nová zakázka</button></div>`;
+const card=r=>{const st=rState(r),end=rEnd(r),pct=st==='run'?Math.min(100,Math.max(0,(Date.now()-r.start)/(end-r.start||1)*100)):100,c=r.cid&&C(r.cid);
+return`<div class="card"><div class="chead"><h3>${esc(lname(r.loc))} <span class="mute small" style="font:500 14px Barlow,sans-serif">${esc(r.method)}</span></h3><span class="pill ${st==='ready'?'paid':st==='run'?'open':''}">${RST[st]}</span></div>
+<p class="small mute" style="margin:0 0 8px">Spuštěno ${clock(r.start)} · doba ${hm(r.dur)} · ${st==='run'?`hotovo <b style="color:var(--ink)">${clock(end)}</b> · <b data-ends="${end}" data-done="hotovo" style="color:var(--ink)"></b>`:`dokončeno ${clock(end)}`}${+r.cost?` · cena ${fmt(r.cost)} aUEC`:''}${r.note?' · '+esc(r.note):''}</p>
+${st==='run'?`<div class="load"><span class="meter" style="max-width:none"><i style="width:${pct.toFixed(1)}%"></i></span></div>`:''}
+<div class="scroll"><table class="stack"><thead><tr><th>Ruda</th><th class="n">Surovina SCU</th><th class="n">Výstup SCU</th><th class="n">Výnos</th><th class="n">Bonus UEX</th></tr></thead><tbody>
+${(r.items||[]).map(i=>{const b=ryOf(r.loc,i.ore);return`<tr><td>${esc(i.ore||'?')}</td><td class="n">${i.raw||'—'}</td><td class="n"><b>${i.out||'—'}</b></td><td class="n">${+i.raw&&+i.out?Math.round(i.out/i.raw*100)+' %':'—'}</td><td class="n">${b===null?'—':(b>0?'+':'')+b+' %'}</td></tr>`}).join('')}</tbody></table></div>
+<div class="row" style="margin-top:10px">${c?`<span class="small">V trase jako <a href="#kontrakty"><b>${kl(c)}</b></a> → ${esc(lname(S.orders.find(o=>o.cid===c.id)?.to))}</span>`:st==='ready'||st==='run'?`<label>Prodat / vézt na${locSelect(`data-rto="${r.id}"`,ui.refTo[r.id]||r.loc)}</label><button class="sm${st==='ready'?' pri':''}" data-act="reftrasa" data-id="${r.id}">Do trasy</button>`:''}${st==='ready'?`<button class="sm" data-act="refpick" data-id="${r.id}">Vyzvednuto</button>`:''}
+${st==='picked'?`<label>Prodáno za aUEC<input type="number" min="0" data-rsale="${r.id}" value="${esc(ui.refSale[r.id]||'')}" style="width:130px"></label><button class="sm pri" data-act="refsold" data-id="${r.id}">Prodáno</button><button class="sm" data-act="refclose" data-id="${r.id}">Uzavřít bez prodeje</button>`:''}
+<span style="flex:1"></span><button class="sm" data-act="refedit" data-id="${r.id}">Upravit</button><button class="sm danger" data-act="refdel" data-id="${r.id}">${ui.confirm==='ref'+r.id?'Opravdu smazat?':'Smazat'}</button></div></div>`};
+if(!act.length&&!ui.refDraft)h+=`<p class="mute">Žádná rozpracovaná zakázka. Po odeslání rudy do rafinérie opiš nabídku z terminálu – aplikace pohlídá čas a upozorní, až bude hotovo.</p>`;
+h+=ready.map(card).join('')+run.map(card).join('')+picked.map(card).join('');
+if(done.length)h+=`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Uzavřené zakázky</h3><div class="scroll"><table class="stack"><thead><tr><th>Dokončeno</th><th>Rafinérie</th><th>Ruda</th><th class="n">Výstup SCU</th><th class="n">Cena</th><th class="n">Prodej</th><th class="n">Zisk</th><th></th></tr></thead><tbody>
+${done.slice(0,30).map(r=>`<tr><td>${clock(rEnd(r))}</td><td>${esc(lname(r.loc))}<br><span class="small mute">${esc(r.method)}</span></td><td>${esc((r.items||[]).map(i=>i.ore).join(', '))}</td><td class="n">${fmt(rOut(r))}</td><td class="n">${fmt(+r.cost||0)}</td><td class="n">${r.status==='sold'?fmt(+r.sale||0):'—'}</td><td class="n">${r.status==='sold'?fmt((+r.sale||0)-(+r.cost||0)):'—'}</td><td><button class="sm danger" data-act="refdel" data-id="${r.id}" aria-label="Smazat zakázku">${ui.confirm==='ref'+r.id?'Opravdu?':'×'}</button></td></tr>`).join('')}</tbody></table></div><p class="small mute">Celkem zaplaceno za rafinaci ${fmt(cost)} aUEC, utrženo ${fmt(sold)} aUEC.</p></div>`;
+const ys=Object.entries(RY0).sort((a,b)=>b[1]-a[1]);
+h+=`<div class="grid2"><div class="card"><h3 style="font-size:18px;margin-bottom:8px">Metody rafinace</h3><div class="scroll"><table><thead><tr><th>Metoda</th><th>Rychlost</th><th>Cena</th><th>Výtěžnost</th></tr></thead><tbody>${RMETH.map(m=>`<tr><td>${m[0]}</td><td>${m[1]}</td><td>${m[2]}</td><td>${m[3]}</td></tr>`).join('')}</tbody></table></div>
+<p class="small mute">Relativní hodnoty podle Star Citizen Wiki. Popisky ve hře jsou nepřesné – rozhoduje nabídka terminálu. Na noc se hodí Dinyx Solventation (levná, vysoký výnos), na rychlý obrat Gaskin nebo Cormack.</p></div>
+<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Bonus výtěžnosti v Pyru</h3><p class="small" style="margin:0 0 8px">Podle UEX mají všechny rafinérie v Pyru (${REFS.map(lname).map(esc).join(', ')}) stejné bonusy – v rámci Pyra tedy na volbě stanice nezáleží.</p>
+<div class="scroll"><table><thead><tr><th>Ruda</th><th class="n">Bonus</th></tr></thead><tbody>${ys.map(([k,v])=>`<tr><td>${k}</td><td class="n" style="color:${v>0?'var(--ok)':v<0?'var(--flare)':'inherit'}"><b>${v>0?'+':''}${v} %</b></td></tr>`).join('')}</tbody></table></div>
+<p class="small mute">Zdroj: UEX (uexcorp.space), stav 18. 12. 2026. Rudy, které chybí, UEX pro Pyro nevede.</p></div></div>`;
+return h}
+/* zakázka → kontrakt v evidenci haulingu (vlastní náklad), aby ji spočítala Trasa */
+function refToHaul(r,to){const mb=+S.ship.maxBox||32;
+const c={id:uid(),no:++S.seq,acc:Date.now(),status:'open',giver:'Jiný',type:'Direct',reward:0,maxBox:mb,limit:0,server:'',note:`Rafinace: ${(r.items||[]).map(i=>i.ore).join(', ')} – ${lname(r.loc)}`,mid:'',ref:r.id};S.contracts.push(c);
+for(const i of r.items||[]){const q=Math.round(+i.out||0);if(q>0)S.orders.push({id:uid(),cid:c.id,com:i.ore||'Rafinovaná ruda',from:r.loc,to,scu:q,boxes:autoBoxes(q,mb)})}
+return c}
 
 /* ===== Telemetrie hry (desktop, Star Citizen Alpha 5.0+) – data jen čte, nic ve hře neovládá ===== */
 let T={st:'off'},tlmHasPass=false;const tlmRun={qt:null,prev:''};
@@ -606,8 +692,8 @@ v.eta=q&&q.eta!=null?mmss(q.eta):'—';v.rem=q&&q.rem!=null?(q.rem/1e9).toFixed(
 v.uec=a?fmt(a.uec)+' aUEC':'—';v.qf=s&&s.qfuel!=null?Math.round(s.qfuel*100)+' %':'—';v.hf=s&&s.hfuel!=null?Math.round(s.hfuel*100)+' %':'—';
 if(S.run){const dur=(Date.now()-S.run.t0)/1e3;v.rundur=mmss(dur);if(a){const d=a.uec-S.run.uec0;v.rundelta=(d>=0?'+':'−')+fmt(Math.abs(d))+' aUEC';v.runrate=dur>=60?fmt(d/dur*3600)+' aUEC/h':'—'}else{v.rundelta='—';v.runrate='—'}}
 return v}
-function tick(){const v=tvVals();for(const e of document.querySelectorAll('[data-tv]')){const x=v[e.dataset.tv];if(x!==undefined&&e.textContent!==x)e.textContent=x}
-for(const e of document.querySelectorAll('[data-ends]')){const s=(+e.dataset.ends-Date.now())/1e3,x=s>0?'zbývá '+mmss(s):'čas vypršel';if(e.textContent!==x)e.textContent=x}}
+function tick(){refCheck();const v=tvVals();for(const e of document.querySelectorAll('[data-tv]')){const x=v[e.dataset.tv];if(x!==undefined&&e.textContent!==x)e.textContent=x}
+for(const e of document.querySelectorAll('[data-ends]')){const s=(+e.dataset.ends-Date.now())/1e3,x=s>0?'zbývá '+mmss(s):(e.dataset.done||'čas vypršel');if(e.textContent!==x)e.textContent=x}}
 setInterval(tick,1000);
 const crumbs=L=>(L||[]).map(x=>esc(x.name)).join(' › ');
 function lvStatus(){const st=T.st||'off',addr='127.0.0.1:'+tPort();
@@ -686,7 +772,7 @@ return`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Telemetrie
 ${Object.keys(sp).length?`<h3 style="font-size:16px;margin:14px 0 6px">Změřená rychlost QT</h3><p class="small mute" style="margin:0 0 6px">Průměr ze skoků delších než 1 Gm (vzdálenost ÷ čas skoku včetně rozjezdu).</p>${Object.entries(sp).map(([ship,v])=>{const avg=v.reduce((a,b)=>a+b,0)/v.length;return`<p style="margin:4px 0">${esc(ship)}: <b>${avg.toFixed(1).replace('.',',')} Gm/min</b> <span class="small mute">(${v.length} ${v.length===1?'skok':v.length<5?'skoky':'skoků'})</span> <button class="sm" data-act="qtuse" data-id="${esc(ship)}">Použít pro výpočet trasy</button></p>`}).join('')}`:''}
 <div class="row" style="margin-top:12px"><button class="sm danger" data-act="tlmclear">${ui.confirm==='tlmclear'?'Opravdu smazat?':'Smazat uloženou historii z telemetrie'}</button><span class="small mute">Historie kontraktů, běhy, měření QT a spárovaná místa.</span></div></div>`}
 
-function render(){applyTheme();header();const t=tab();const V={trasa:vTrasa,kontrakty:vKontrakty,manifest:vManifest,zaznamy:vZaznamy,sledovani:vSledovani,nastaveni:vNastaveni,navod:vNavod}[t];
+function render(){applyTheme();header();const t=tab();const V={trasa:vTrasa,kontrakty:vKontrakty,manifest:vManifest,zaznamy:vZaznamy,rafinace:vRafinace,sledovani:vSledovani,nastaveni:vNastaveni,navod:vNavod}[t];
 document.getElementById('app').innerHTML=(ui.upd?`<div class="banner" style="background:var(--ok)">Je k dispozici nová verze ${esc(ui.upd.version)}${appVer?' (máš '+esc(appVer)+')':''}.<button data-act="updnow">${ui.updBusy?'Stahuji a instaluji…':'Aktualizovat a restartovat'}</button>${ui.updBusy?'':'<button data-act="updlater">Později</button>'}</div>`:'')+(S.sample?`<div class="banner">Ukázková data, aby bylo vidět, jak nástroj funguje.<button data-act="clearsample">Smazat a začít načisto</button></div>`:'')+V();if(HAS_TLM)tlmPaint()}
 
 /* ukládání: localStorage + db artefaktu */
@@ -716,15 +802,21 @@ const num=v=>v===''?0:+v;
 document.addEventListener('input',e=>{const t=e.target;
 if(t.dataset.d!==undefined&&ui.draft){ui.draft[t.dataset.d]=t.value}
 if(t.dataset.l!==undefined&&ui.draft){const[i,k]=t.dataset.l.split('.'),ln=ui.draft.lines[+i];if(k[0]==='b'&&/^b\d+$/.test(k)){ln.boxes=ln.boxes||{};ln.boxes[k.slice(1)]=num(t.value)}else ln[k]=t.value}
-if(t.dataset.f!==undefined)ui.logForm[t.dataset.f]=t.type==='checkbox'?t.checked:t.value});
+if(t.dataset.f!==undefined)ui.logForm[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;
+if(t.dataset.r!==undefined&&ui.refDraft)ui.refDraft[t.dataset.r]=t.value;
+if(t.dataset.ri!==undefined&&ui.refDraft){const[i,k]=t.dataset.ri.split('.');ui.refDraft.items[+i][k]=t.value}
+if(ui.refDraft&&(t.dataset.r!==undefined||t.dataset.ri!==undefined))refHints();
+if(t.dataset.rsale!==undefined)ui.refSale[t.dataset.rsale]=t.value});
 document.addEventListener('change',e=>{const t=e.target;
 if(t.dataset.f!==undefined)ui.logForm[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;
 if(t.dataset.set){const n=['ship.cap','ship.maxBox','set.speed','set.stop','set.surf','set.tlmPort'].includes(t.dataset.set);setPath(t.dataset.set,t.type==='checkbox'?t.checked:n?num(t.value):t.value);save();render()}
-if(t.dataset.status){const c=C(t.dataset.status);c.status=t.value;save();render()}});
+if(t.dataset.status){const c=C(t.dataset.status);c.status=t.value;save();render()}
+if(t.dataset.rto!==undefined)ui.refTo[t.dataset.rto]=t.value;
+});
 
 function logAdd(oid,act,scu,loc,note){S.log.push({id:uid(),t:Date.now(),oid,act,scu:+scu,loc,note:note||''})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,i=+b.dataset.i;
-if(a!=='delc'&&a!=='reset'&&a!=='tlmclear')ui.confirm=null;if(a==='newc'||a==='cancelc'||a==='savec'){ui.logMsg='';ui.logCands=null}
+if(a!=='delc'&&a!=='reset'&&a!=='tlmclear'&&a!=='refdel')ui.confirm=null;if(a==='newc'||a==='cancelc'||a==='savec'){ui.logMsg='';ui.logCands=null}
 if(a==='newc'){ui.draft={giver:GIVERS[0],type:'Planetary',reward:'',maxBox:S.ship.maxBox||8,limit:'',server:'',note:'',lines:[{com:'',from:S.set.pos,to:'patch',scu:'',boxes:{}}]}}
 else if(a==='editc'){const c=C(id);ui.draft={...c,lines:S.orders.filter(o=>o.cid===id).map(o=>({...o,boxes:{...o.boxes}}))};scrollTo(0,0)}
 else if(a==='addline'){const p=ui.draft.lines[ui.draft.lines.length-1];ui.draft.lines.push({com:'',from:p?.from||S.set.pos,to:p?.to||'patch',scu:'',boxes:{}})}
@@ -746,6 +838,21 @@ else if(a==='addlog'){const f=ui.logForm,oid=f.oid||activeOrders()[0]?.id;if(!oi
 logAdd(oid,f.act||'load',f.scu,f.loc||S.set.pos,f.note);S.set.pos=f.loc||S.set.pos;ui.logForm={oid};save()}
 else if(a==='ontop'&&TAURI){onTop=!onTop;try{localStorage.setItem('hp-ontop',onTop?'1':'0')}catch(e){}inv('set_always_on_top',{on:onTop}).catch(()=>{})}
 else if(a==='mapview'){mapView=id}
+else if(a==='refnew'){ui.refDraft=refNew();scrollTo(0,0)}
+else if(a==='refcancel'){ui.refDraft=null}
+else if(a==='refadditem'){ui.refDraft.items.push({ore:'',raw:'',out:''})}
+else if(a==='refdelitem'){ui.refDraft.items.splice(i,1)}
+else if(a==='refedit'){const r=(S.ref||[]).find(x=>x.id===id);if(r){ui.refDraft={...r,dh:Math.floor((+r.dur||0)/60),dm:(+r.dur||0)%60,items:(r.items||[]).map(x=>({...x}))};scrollTo(0,0)}}
+else if(a==='refsave'){const d=ui.refDraft,items=d.items.filter(x=>String(x.ore||'').trim()&&+x.out>0).map(x=>({ore:String(x.ore).trim(),raw:num(x.raw),out:num(x.out)}));const dur=num(d.dh)*60+num(d.dm);
+if(!items.length){b.textContent='Doplň rudu a výstup SCU';return}if(!(dur>0)){b.textContent='Doplň dobu zpracování';return}
+S.ref=S.ref||[];let r=d.id&&S.ref.find(x=>x.id===d.id);if(!r){r={id:uid(),start:Date.now()-num(d.ago)*6e4,status:'run'};S.ref.unshift(r)}
+Object.assign(r,{loc:d.loc,method:d.method,dur,cost:num(d.cost),note:d.note||'',items});r.ntf=Date.now()<rEnd(r)?0:1;ui.refDraft=null;save()}
+else if(a==='refdel'){if(ui.confirm!=='ref'+id){ui.confirm='ref'+id}else{S.ref=(S.ref||[]).filter(x=>x.id!==id);ui.confirm=null;save()}}
+else if(a==='refpick'){const r=(S.ref||[]).find(x=>x.id===id);if(r){r.status='picked';r.ntf=1;save()}}
+else if(a==='reftrasa'){const r=(S.ref||[]).find(x=>x.id===id);if(r&&rOut(r)>0){const c=refToHaul(r,ui.refTo[id]||r.loc);r.cid=c.id;r.ntf=r.ntf||0;save();alertBox(`Zakázka je v evidenci haulingu jako ${kl(c)} – Trasa ji započítá.`)}}
+else if(a==='refsold'){const r=(S.ref||[]).find(x=>x.id===id),v=num(ui.refSale[id]||'');if(r){if(!(v>0)){b.textContent='Zadej částku';return}r.status='sold';r.sale=v;r.t1=Date.now();const c=r.cid&&C(r.cid);if(c&&c.status==='open'){c.status='paid';c.reward=v}save()}}
+else if(a==='refclose'){const r=(S.ref||[]).find(x=>x.id===id);if(r){r.status='closed';r.t1=Date.now();save()}}
+else if(a==='refbanner'){ui.refBanner=''}
 else if(a==='tlmon'){tlmStart()}
 else if(a==='tlmoff'){tlmStop()}
 else if(a==='tlmsavepass'&&TAURI){const v=(document.getElementById('tlmpass')||{}).value||'';if(!v.trim()){b.textContent='Nejdřív vlož passphrase';return}

@@ -113,6 +113,7 @@ async fn tlm_stop(app: tauri::AppHandle, state: tauri::State<'_, telemetry::Tlm>
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(telemetry::Tlm::default())
         .setup(|app| {
             #[cfg(desktop)]
