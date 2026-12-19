@@ -1,6 +1,6 @@
 {
   "name": "hauling-pyro",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "MidrySC – hauling, trasa, rafinace a salvage pro Star Citizen (desktop)",
   "scripts": {
