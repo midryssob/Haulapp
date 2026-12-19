@@ -112,7 +112,7 @@ const STATUS={open:'Aktivní',paid:'Odevzdáno',fail:'Selhalo',nospawn:'Nespawnu
 const COMM=['Agricium','Aluminum','Beryl','Carbon','Copper','Corundum','Diamond','Gold','Hephaestanite','Hydrogen Fuel','Iron','Laranite','Medical Supplies','Pressurized Ice','Processed Food','Quantum Fuel','Quartz','Scrap','Ship Ammunition','Silicon','Stims','Tin','Titanium','Tungsten','Waste','Water'];
 const COLORS=['#e4572e','#2e86ab','#a23b72','#3b8f5a','#c79a1d','#6a4c93','#1b998b','#8d6346','#d1495b','#00798c'];
 const HAS_TLM=!!(window.__TAURI__&&window.__TAURI__.core&&window.__TAURI__.event);
-const TABS=[['trasa','Trasa'],['kontrakty','Kontrakty'],['manifest','Manifest'],['zaznamy','Záznamy'],['rafinace','Rafinace'],['sledovani','Sledování'],['nastaveni','Nastavení'],['navod','Návod']].filter(t=>t[0]!=='sledovani'||HAS_TLM);
+const TABS=[['trasa','Trasa'],['kontrakty','Kontrakty'],['manifest','Manifest'],['zaznamy','Záznamy'],['rafinace','Rafinace'],['salvage','Salvage'],['sledovani','Sledování'],['nastaveni','Nastavení'],['navod','Návod']].filter(t=>t[0]!=='sledovani'||HAS_TLM);
 /* lokace: id, název, skupina, detail, kotva (uzel matice), max box výtahu (0 = neznámý), povrch */
 const LRAW=[
 ['ruin','Ruin Station','Stanice','Terminus · orbita','T',32,0,1],['orbit','Orbituary','Stanice','Bloom · orbita','BL',32,0,1],
@@ -147,7 +147,7 @@ log:[{id:'l1',t:t-6e5,oid:'o1',act:'load',scu:16,loc:'check',note:''}]}}
 function empty(){return{v:1,seq:0,ship:{name:'Moje loď',cap:96,maxBox:16},set:{speed:10,stop:6,surf:4,pos:'check',end:''},customLocs:[],contracts:[],orders:[],log:[]}}
 let S;try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!S||!S.v)S=sample();
-const ui={draft:null,confirm:null,logForm:{},refDraft:null,refTo:{},refSale:{}};
+const ui={draft:null,confirm:null,logForm:{},refDraft:null,refTo:{},refSale:{},sForm:{},sTo:{},sSale:{}};
 let themeOwned=false;try{themeOwned=['light','dark'].includes(localStorage.getItem('hp-theme'))}catch(e){}
 function applyTheme(){const t=(S.set&&S.set.theme)||'system',r=document.documentElement;if(t==='light'||t==='dark'){r.dataset.theme=t;themeOwned=true}else if(themeOwned){delete r.dataset.theme;themeOwned=false}try{localStorage.setItem('hp-theme',t)}catch(e){}}
 
@@ -329,9 +329,9 @@ try{const u=await U.check();if(u){ui.upd=u;render()}else if(manual)alertBox('Má
 if(window.__TAURI__){try{window.__TAURI__.app.getVersion().then(v=>{appVer=v;if(tab()==='nastaveni'||tab()==='navod')render()})}catch(e){}setTimeout(()=>checkUpd(false),4000)}
 
 /* ===== Návod – aktualizovat s každou verzí, která mění funkce ===== */
-const GUIDE_VER='1.7.0';
+const GUIDE_VER='1.8.0';
 function vNavod(){const desk=!!TA();const sec=(id,t,body)=>`<section class="card guide" id="g-${id}"><h2>${t}</h2>${body}</section>`;
-const toc=[['start','Rychlý start'],['kontrakty','Kontrakty'],['log','Načtení z Game.log'],['trasa','Trasa'],['mapa','Mapa'],['manifest','Manifest'],['zaznamy','Záznamy'],['rafinace','Rafinace'],...(desk?[['sledovani','Sledování hry']]:[]),['nastaveni','Nastavení'],['limity','Tipy a omezení'],['zmeny','Změny ve verzích']];
+const toc=[['start','Rychlý start'],['kontrakty','Kontrakty'],['log','Načtení z Game.log'],['trasa','Trasa'],['mapa','Mapa'],['manifest','Manifest'],['zaznamy','Záznamy'],['rafinace','Rafinace'],['salvage','Salvage'],...(desk?[['sledovani','Sledování hry']]:[]),['nastaveni','Nastavení'],['limity','Tipy a omezení'],['zmeny','Změny ve verzích']];
 return`<div class="guide-head"><h2 style="font-size:28px">Návod k aplikaci Hauling Pyro</h2><p class="mute">Evidence hauling kontraktů a plánovač trasy pro Star Citizen, systém Pyro. Návod odpovídá verzi ${GUIDE_VER}${appVerTxt()}.</p>
 <nav class="scroll toc">${toc.map(([i,t])=>`<a href="#navod" data-act="gjump" data-id="g-${i}">${t}</a>`).join('')}</nav></div>
 ${sec('start','Rychlý start',`<ol>
@@ -379,6 +379,14 @@ ${sec('rafinace','Rafinace',`<p>Evidence zakázek v rafinérii (work orders). Hr
 <li>Po vyzvednutí dej <b>Vyzvednuto</b>, po prodeji zadej utrženou částku a <b>Prodáno</b>. Aplikace spočítá zisk (prodej minus cena rafinace) a navázaný kontrakt v evidenci označí jako odevzdaný.</li></ol>
 <ul><li>U každé rudy se ukazuje <b>bonus výtěžnosti</b> rafinérie podle UEX. Všech pět rafinérií v Pyru (Checkmate, Orbituary, Ruin, Stanton Gateway, Nyx Gateway) má podle UEX stejné bonusy.</li>
 <li>Tabulka <b>Metody rafinace</b> srovnává rychlost, cenu a výtěžnost všech devíti metod. Popisky ve hře jsou nepřesné – rozhoduje nabídka terminálu.</li></ul>`)}
+${sec('salvage','Salvage',`<p>Evidence salvage výprav (Vulture, MOTH nebo jiná loď).</p>
+<ol><li><b>Začít výpravu</b> – vyber loď a místo. ${desk?'S připojenou hrou aplikace sama měří čas v režimu salvage a změnu zůstatku aUEC; loď pozná podle telemetrie.':''}</li>
+<li>Během výpravy průběžně zapisuj, kolik SCU <b>RMC</b> a <b>stavebního materiálu</b> máš na palubě, za kolik jsi prodal komponenty a náklady (palivo, opravy, poplatky). U Vulture a MOTH ukáže zaplnění nákladového prostoru.</li>
+<li><b>Ukončit výpravu</b>. Pak u výpravy:
+<ul><li><b>RMC do trasy</b> – RMC se přidá do evidence haulingu jako náklad už naložený na palubě a Trasa naplánuje cestu k vybranému výkupu.</li>
+<li><b>Stavební materiál do rafinace</b> – připraví zakázku v záložce Rafinace (Vulture dává Rubble, MOTH Pieces); po rafinaci vznikne CMAT. Zisk z rafinace se připočítá k výpravě.</li>
+<li><b>Zapsat prodej</b> – co (RMC, CMAT, komponenty), kolik SCU a za kolik. Prodej RMC zároveň uzavře navázaný kontrakt v evidenci.</li></ul></li></ol>
+<p>Nahoře je souhrn všech výprav a zisk za hodinu, dole srovnání lodí a tabulky, kde v Pyru vykupují RMC a CMAT (orientační ceny z UEX – ověř na terminálu).</p>`)}
 ${desk?sec('sledovani','Sledování hry (telemetrie)',`<p>Od verze hry <b>Alpha 5.0</b> posílá Star Citizen živá data do počítače přes oficiální rozhraní Cloud Imperium Games. Aplikace je jen <b>čte</b>: nic ve hře neovládá, nemačká za tebe žádné akce a data nikam neodesílá.</p>
 <ol><li>Ve hře otevři <b>Options → Comms, FOIP, VR &amp; Head Tracking</b> a na konci seznamu nastav <b>Game Telemetry</b> na <b>Yes</b>.</li>
 <li>Klikni na <b>Game Telemetry Passphrase</b> – zkopíruje se do schránky.</li>
@@ -406,6 +414,7 @@ ${sec('limity','Tipy a omezení',`<ul><li>Vzdálenosti, seznam výtahů a jejich
 ${desk?'<li>Okno aplikace lze mít vedle hry – hru spusť v režimu <i>Borderless</i>.</li><li>Při prvním spuštění instalátoru může Windows SmartScreen zobrazit varování; zvol <i>Další informace → Přesto spustit</i>.</li>':''}
 <li>Neoficiální fanouškovský nástroj, bez vazby na Cloud Imperium Games.</li></ul>`)}
 ${sec('zmeny','Změny ve verzích',`<dl class="chg">
+<dt>1.8.0</dt><dd>Záložka Salvage: výpravy s lodí (Vulture, MOTH), RMC a stavebním materiálem, prodeji, náklady a ziskem za hodinu; s telemetrií čas v režimu salvage a změna aUEC. RMC rovnou do trasy, stavební materiál do rafinace, srovnání lodí a výkupní ceny v Pyru.</dd>
 <dt>1.7.0</dt><dd>Záložka Rafinace: zakázky v rafinérii s odpočtem a oznámením o dokončení, bonusy výtěžnosti z UEX, srovnání metod, převod hotové zakázky do trasy, evidence prodeje a zisku.</dd>
 <dt>1.6.0</dt><dd>Napojení na oficiální telemetrii hry (Alpha 5.0+): nová záložka Sledování (sledovaný kontrakt s odpočtem, poloha, quantum skok, palivo, zůstatek aUEC, měření běhů v aUEC/h). Doplněk haulingu: poloha a kontrola cíle skoku na Trase, převzetí sledovaného kontraktu do evidence, změřená rychlost QT.</dd>
 <dt>1.5.0</dt><dd>Číslování kontraktů vždy od K1 bez mezer (jen aktivní kontrakty).</dd>
@@ -585,7 +594,7 @@ const RMETH=[['Dinyx Solventation','velmi pomalá','nízká','vysoká'],['Ferron
 const REFS=['check','orbit','ruin','sgw','ngw'];
 const RY0={Agricium:-8,Aluminum:-4,Bexalite:-2,Borase:1,Copper:-5,Corundum:-5,Gold:-3,Iron:-5,Laranite:2,Quantainium:2,Tungsten:4};
 const RYIELD=Object.fromEntries(REFS.map(r=>[r,RY0]));
-const ORES=['Agricium','Aluminum','Beryl','Bexalite','Borase','Copper','Corundum','Gold','Hephaestanite','Iron','Laranite','Quantainium','Quartz','Taranite','Titanium','Tungsten'];
+const ORES=['Construction Material Rubble','Construction Material Pieces','Agricium','Aluminum','Beryl','Bexalite','Borase','Copper','Corundum','Gold','Hephaestanite','Iron','Laranite','Quantainium','Quartz','Taranite','Titanium','Tungsten'];
 const RST={run:'Běží',ready:'Hotovo k vyzvednutí',picked:'Vyzvednuto',sold:'Prodáno',closed:'Uzavřeno'};
 const rEnd=r=>r.start+(+r.dur||0)*6e4;
 const rState=r=>r.status==='run'&&Date.now()>=rEnd(r)?'ready':r.status;
@@ -654,6 +663,57 @@ const c={id:uid(),no:++S.seq,acc:Date.now(),status:'open',giver:'Jiný',type:'Di
 for(const i of r.items||[]){const q=Math.round(+i.out||0);if(q>0)S.orders.push({id:uid(),cid:c.id,com:i.ore||'Rafinovaná ruda',from:r.loc,to,scu:q,boxes:autoBoxes(q,mb)})}
 return c}
 
+/* ===== Salvage: výpravy (RMC ze škrábání trupu, stavební materiál ze strukturálního salvage → rafinace → CMAT) ===== */
+const SHIPS={Vulture:{cap:12,box:8,cm:'Construction Material Rubble'},MOTH:{cap:224,box:24,cm:'Construction Material Pieces'}};
+/* výkupní ceny v Pyru (aUEC/SCU) podle hlášení UEX k 16. 12. 2026, verze hry 4.10.3 – jen orientačně, ceny se mění */
+const SPRICE={RMC:[['seer',8500],['rats',7700],['gas',7700],['rods',7700],['endg',7700],['patch',7700],['starl',7700],['dud',7600],['ruin',7200]],CMAT:[['check',12000],['orbit',12000],['sgw',12000],['ruin',11000],['megu',11000]]};
+const SVA=()=>(S.salv||[]).find(r=>!r.t1);
+const sNum=v=>+v||0;
+const sSales=r=>(r.sales||[]).reduce((a,x)=>a+sNum(x.aUEC),0);
+const sProfit=r=>sSales(r)+sNum(r.comps)-sNum(r.costs);
+const sDur=r=>((r.t1||Date.now())-r.t0)/1e3;
+const sRef=r=>r.rid&&(S.ref||[]).find(x=>x.id===r.rid);
+const sRefProfit=r=>{const f=sRef(r);return f&&f.status==='sold'?sNum(f.sale)-sNum(f.cost):0};
+const shipGuess=()=>{const n=(T&&T.ship&&T.ship.name)||'';return/moth/i.test(n)?'MOTH':/vulture/i.test(n)?'Vulture':''};
+/* čas v režimu salvage z telemetrie (každou sekundu) */
+let sLastTick=0;function salvTick(){const r=SVA(),now=Date.now();if(r&&T&&T.actor&&T.actor.mode==='SALVAGE'&&sLastTick){r.sal=(r.sal||0)+Math.min(5,(now-sLastTick)/1e3);if(Math.round(r.sal)%30===0)tSave()}sLastTick=now}
+function vSalvage(){const L=(S.salv||[]).slice().sort((a,b)=>b.t0-a.t0),r=SVA(),done=L.filter(x=>x.t1);
+const tot=done.reduce((a,x)=>a+sProfit(x)+sRefProfit(x),0),hrs=done.reduce((a,x)=>a+sDur(x),0)/3600;
+let h=`<div class="sum"><div><b>${done.length}</b>výprav</div><div><b>${fmt(done.reduce((a,x)=>a+sNum(x.rmc),0))} SCU</b>RMC</div><div><b>${fmt(done.reduce((a,x)=>a+sNum(x.cm),0))} SCU</b>stavebního materiálu</div><div><b class="${tot>=0?'save':''}">${fmt(tot)}</b>aUEC zisk</div><div><b>${hrs>=.05?fmt(tot/hrs):'—'}</b>aUEC/h</div></div>`;
+if(!r){const g=shipGuess(),inMode=HAS_TLM&&T&&T.actor&&T.actor.mode==='SALVAGE';
+h+=`<div class="card"><h2 style="font-size:22px;margin-bottom:8px">Nová výprava</h2>${inMode?'<div class="warn ok">Ve hře jsi v režimu salvage – výpravu můžeš začít.</div>':''}
+<div class="row"><label>Loď<select data-sf="ship">${opts(Object.keys(SHIPS).concat(['Jiná']),ui.sForm.ship||g||'Vulture')}</select></label><label>Kde (nejbližší místo)${locSelect('data-sf="loc"',ui.sForm.loc||S.set.pos)}</label><label>Vrak / poznámka<input data-sf="note" value="${esc(ui.sForm.note||'')}" style="width:220px"></label><button class="pri" data-act="sstart">Začít výpravu</button></div>
+<p class="small mute" style="margin:8px 0 0">Výprava měří čas${HAS_TLM?', s připojenou hrou i čas v režimu salvage a změnu zůstatku aUEC':''}. Na konci zadáš, kolik SCU RMC a stavebního materiálu máš na palubě.</p></div>`}
+else{const sh=SHIPS[r.ship],load=sNum(r.rmc)+sNum(r.cm),uecD=T&&T.actor&&r.uec0!=null?T.actor.uec-r.uec0:null;
+h+=`<div class="card"><div class="chead"><h2 style="font-size:22px">Výprava běží · ${esc(r.ship)}</h2><span class="pill open">Běží</span></div>
+<p class="small mute" style="margin:0 0 8px">Začátek ${clock(r.t0)} u ${esc(lname(r.loc))}${r.note?' · '+esc(r.note):''}</p>
+<div class="sum" style="margin:4px 0 10px"><div><b data-tv="sdur">—</b>délka</div>${HAS_TLM?`<div><b data-tv="ssal">—</b>v režimu salvage</div><div><b data-tv="suec">—</b>změna aUEC ve hře</div>`:''}</div>
+<div class="row"><label>RMC SCU<input type="number" min="0" step="0.1" data-sr="rmc" value="${esc(r.rmc??'')}"></label><label>Stavební materiál SCU<input type="number" min="0" step="0.1" data-sr="cm" value="${esc(r.cm??'')}"></label>
+<label>Komponenty prodány za aUEC<input type="number" min="0" data-sr="comps" value="${esc(r.comps??'')}" style="width:130px"></label><label>Náklady aUEC<input type="number" min="0" data-sr="costs" value="${esc(r.costs??'')}" style="width:120px" title="palivo, opravy, poplatky"></label></div>
+${sh?`<div class="load"><span>Na palubě <b id="sload">${fmt(load)}</b> / ${sh.cap} SCU</span><span class="meter"><i id="sbar" style="width:${Math.min(100,load/sh.cap*100)}%"></i></span></div>`:''}
+<div class="row" style="margin-top:10px"><button class="pri" data-act="sstop">Ukončit výpravu</button><span style="flex:1"></span><button class="sm danger" data-act="sdel" data-id="${r.id}">${ui.confirm==='s'+r.id?'Opravdu zrušit?':'Zrušit výpravu'}</button></div></div>`}
+const card=x=>{const f=sRef(x),c=x.cid&&C(x.cid),rp=sRefProfit(x),dur=sDur(x),pr=sProfit(x)+rp,best=SPRICE.RMC[0];
+return`<div class="card"><div class="chead"><h3>${esc(x.ship)} · ${clock(x.t0)}</h3><span class="small mute">${mmss(dur)}${x.sal?' · salvage '+mmss(x.sal):''}</span></div>
+<p class="small mute" style="margin:0 0 8px">${esc(lname(x.loc))}${x.note?' · '+esc(x.note):''}</p>
+<div class="sum" style="margin:0 0 8px"><div><b>${fmt(sNum(x.rmc))}</b>SCU RMC</div><div><b>${fmt(sNum(x.cm))}</b>SCU stav. materiálu</div><div><b class="${pr>=0?'save':''}">${fmt(pr)}</b>aUEC zisk</div><div><b>${dur>=60?fmt(pr/dur*3600):'—'}</b>aUEC/h</div></div>
+<p class="small" style="margin:0 0 6px">Prodej ${fmt(sSales(x))} · komponenty ${fmt(sNum(x.comps))} · náklady −${fmt(sNum(x.costs))}${f?` · rafinace ${f.status==='sold'?fmt(rp):RST[rState(f)].toLowerCase()}`:''}${x.uec0!=null&&x.uec1!=null?` <span class="mute">· ve hře ${x.uec1-x.uec0>=0?'+':'−'}${fmt(Math.abs(x.uec1-x.uec0))} aUEC</span>`:''}</p>
+${(x.sales||[]).length?`<p class="small mute" style="margin:0 0 6px">${x.sales.map(s=>`${esc(s.what)} ${s.scu?fmt(s.scu)+' SCU ':''}${fmt(s.aUEC)} aUEC${s.loc?' ('+esc(lname(s.loc))+')':''}`).join(' · ')}</p>`:''}
+<div class="row" style="margin-top:6px">${sNum(x.rmc)>0&&!c?`<label>RMC prodat na${locSelect(`data-sto="${x.id}"`,ui.sTo[x.id]||best[0])}</label><button class="sm" data-act="srmctrasa" data-id="${x.id}">RMC do trasy</button>`:c&&c.status==='open'?`<span class="small">RMC v trase jako <a href="#kontrakty"><b>${kl(c)}</b></a> → ${esc(lname(S.orders.find(o=>o.cid===c.id)?.to))}</span>`:''}
+${sNum(x.cm)>0&&!f?`<button class="sm" data-act="scmref" data-id="${x.id}">Stavební materiál do rafinace</button>`:f?`<a class="small" href="#rafinace">Zakázka v rafinérii: ${esc(lname(f.loc))}</a>`:''}</div>
+<div class="row" style="margin-top:8px"><label>Prodej<select data-ss="${x.id}.what">${opts(['RMC','CMAT','Komponenty','Jiné'],(ui.sSale[x.id]||{}).what||'RMC')}</select></label><label>SCU<input type="number" min="0" data-ss="${x.id}.scu" value="${esc((ui.sSale[x.id]||{}).scu||'')}" style="width:90px"></label>
+<label>aUEC<input type="number" min="0" data-ss="${x.id}.aUEC" value="${esc((ui.sSale[x.id]||{}).aUEC||'')}" style="width:120px"></label><button class="sm pri" data-act="ssale" data-id="${x.id}">Zapsat prodej</button>
+<span style="flex:1"></span><button class="sm danger" data-act="sdel" data-id="${x.id}">${ui.confirm==='s'+x.id?'Opravdu smazat?':'Smazat'}</button></div></div>`};
+h+=done.slice(0,20).map(card).join('');
+if(!done.length&&r==null)h+=`<p class="mute">Zatím žádná výprava.</p>`;
+/* srovnání lodí */
+const by={};for(const x of done){const b=by[x.ship]=by[x.ship]||{n:0,p:0,s:0,scu:0};b.n++;b.p+=sProfit(x)+sRefProfit(x);b.s+=sDur(x);b.scu+=sNum(x.rmc)+sNum(x.cm)}
+const pt=(k,t)=>`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">${t}</h3><div class="scroll"><table><thead><tr><th>Místo</th><th class="n">aUEC/SCU</th></tr></thead><tbody>${SPRICE[k].map(([id,p])=>`<tr><td>${esc(lname(id))}</td><td class="n"><b>${fmt(p)}</b></td></tr>`).join('')}</tbody></table></div></div>`;
+h+=`<div class="grid2">${Object.keys(by).length?`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Lodě</h3><div class="scroll"><table><thead><tr><th>Loď</th><th class="n">Výprav</th><th class="n">SCU / výprava</th><th class="n">aUEC/h</th></tr></thead><tbody>${Object.entries(by).map(([k,b])=>`<tr><td>${esc(k)}</td><td class="n">${b.n}</td><td class="n">${fmt(b.scu/b.n)}</td><td class="n"><b>${b.s>=60?fmt(b.p/b.s*3600):'—'}</b></td></tr>`).join('')}</tbody></table></div></div>`:''}
+${pt('RMC','Kde prodat RMC v Pyru')}${pt('CMAT','Kde prodat CMAT v Pyru')}</div>
+<p class="small mute">RMC (Recycled Material Composite) ze škrábání trupu se prodává rovnou. Stavební materiál ze strukturálního salvage (Vulture: Rubble, MOTH: Pieces) se nejdřív rafinuje na CMAT – tlačítko <b>Stavební materiál do rafinace</b> připraví zakázku v záložce Rafinace. Ceny: hlášení UEX k 16. 12. 2026 (verze hry 4.10.3), jen orientačně – ověř na terminálu.</p>`;
+return h}
+function sTv(v){const r=SVA();if(!r)return;v.sdur=mmss(sDur(r));v.ssal=r.sal?mmss(r.sal):'0:00';const a=T&&T.actor;v.suec=a&&r.uec0!=null?((a.uec-r.uec0)>=0?'+':'−')+fmt(Math.abs(a.uec-r.uec0))+' aUEC':'—'}
+
 /* ===== Telemetrie hry (desktop, Star Citizen Alpha 5.0+) – data jen čte, nic ve hře neovládá ===== */
 let T={st:'off'},tlmHasPass=false;const tlmRun={qt:null,prev:''};
 const QTS={OFF:'vypnutý',IDLE:'připraven',ALIGNING:'zaměřuje cíl',TRAVELING:'v quantum skoku',COOLDOWN:'chladne',UNSPECIFIED:'—'};
@@ -691,8 +751,8 @@ function tvVals(){const q=tQt(),a=T.actor,s=T.ship,v={};
 v.eta=q&&q.eta!=null?mmss(q.eta):'—';v.rem=q&&q.rem!=null?(q.rem/1e9).toFixed(1).replace('.',',')+' Gm':'—';
 v.uec=a?fmt(a.uec)+' aUEC':'—';v.qf=s&&s.qfuel!=null?Math.round(s.qfuel*100)+' %':'—';v.hf=s&&s.hfuel!=null?Math.round(s.hfuel*100)+' %':'—';
 if(S.run){const dur=(Date.now()-S.run.t0)/1e3;v.rundur=mmss(dur);if(a){const d=a.uec-S.run.uec0;v.rundelta=(d>=0?'+':'−')+fmt(Math.abs(d))+' aUEC';v.runrate=dur>=60?fmt(d/dur*3600)+' aUEC/h':'—'}else{v.rundelta='—';v.runrate='—'}}
-return v}
-function tick(){refCheck();const v=tvVals();for(const e of document.querySelectorAll('[data-tv]')){const x=v[e.dataset.tv];if(x!==undefined&&e.textContent!==x)e.textContent=x}
+sTv(v);return v}
+function tick(){refCheck();salvTick();const v=tvVals();for(const e of document.querySelectorAll('[data-tv]')){const x=v[e.dataset.tv];if(x!==undefined&&e.textContent!==x)e.textContent=x}
 for(const e of document.querySelectorAll('[data-ends]')){const s=(+e.dataset.ends-Date.now())/1e3,x=s>0?'zbývá '+mmss(s):(e.dataset.done||'čas vypršel');if(e.textContent!==x)e.textContent=x}}
 setInterval(tick,1000);
 const crumbs=L=>(L||[]).map(x=>esc(x.name)).join(' › ');
@@ -772,7 +832,7 @@ return`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Telemetrie
 ${Object.keys(sp).length?`<h3 style="font-size:16px;margin:14px 0 6px">Změřená rychlost QT</h3><p class="small mute" style="margin:0 0 6px">Průměr ze skoků delších než 1 Gm (vzdálenost ÷ čas skoku včetně rozjezdu).</p>${Object.entries(sp).map(([ship,v])=>{const avg=v.reduce((a,b)=>a+b,0)/v.length;return`<p style="margin:4px 0">${esc(ship)}: <b>${avg.toFixed(1).replace('.',',')} Gm/min</b> <span class="small mute">(${v.length} ${v.length===1?'skok':v.length<5?'skoky':'skoků'})</span> <button class="sm" data-act="qtuse" data-id="${esc(ship)}">Použít pro výpočet trasy</button></p>`}).join('')}`:''}
 <div class="row" style="margin-top:12px"><button class="sm danger" data-act="tlmclear">${ui.confirm==='tlmclear'?'Opravdu smazat?':'Smazat uloženou historii z telemetrie'}</button><span class="small mute">Historie kontraktů, běhy, měření QT a spárovaná místa.</span></div></div>`}
 
-function render(){applyTheme();header();const t=tab();const V={trasa:vTrasa,kontrakty:vKontrakty,manifest:vManifest,zaznamy:vZaznamy,rafinace:vRafinace,sledovani:vSledovani,nastaveni:vNastaveni,navod:vNavod}[t];
+function render(){applyTheme();header();const t=tab();const V={trasa:vTrasa,kontrakty:vKontrakty,manifest:vManifest,zaznamy:vZaznamy,rafinace:vRafinace,salvage:vSalvage,sledovani:vSledovani,nastaveni:vNastaveni,navod:vNavod}[t];
 document.getElementById('app').innerHTML=(ui.upd?`<div class="banner" style="background:var(--ok)">Je k dispozici nová verze ${esc(ui.upd.version)}${appVer?' (máš '+esc(appVer)+')':''}.<button data-act="updnow">${ui.updBusy?'Stahuji a instaluji…':'Aktualizovat a restartovat'}</button>${ui.updBusy?'':'<button data-act="updlater">Později</button>'}</div>`:'')+(S.sample?`<div class="banner">Ukázková data, aby bylo vidět, jak nástroj funguje.<button data-act="clearsample">Smazat a začít načisto</button></div>`:'')+V();if(HAS_TLM)tlmPaint()}
 
 /* ukládání: localStorage + db artefaktu */
@@ -806,17 +866,21 @@ if(t.dataset.f!==undefined)ui.logForm[t.dataset.f]=t.type==='checkbox'?t.checked
 if(t.dataset.r!==undefined&&ui.refDraft)ui.refDraft[t.dataset.r]=t.value;
 if(t.dataset.ri!==undefined&&ui.refDraft){const[i,k]=t.dataset.ri.split('.');ui.refDraft.items[+i][k]=t.value}
 if(ui.refDraft&&(t.dataset.r!==undefined||t.dataset.ri!==undefined))refHints();
-if(t.dataset.rsale!==undefined)ui.refSale[t.dataset.rsale]=t.value});
+if(t.dataset.rsale!==undefined)ui.refSale[t.dataset.rsale]=t.value;
+if(t.dataset.sf!==undefined)ui.sForm[t.dataset.sf]=t.value;
+if(t.dataset.sr!==undefined){const r=SVA();if(r){r[t.dataset.sr]=t.value;tSave();const l=sNum(r.rmc)+sNum(r.cm),sh=SHIPS[r.ship],e=document.getElementById('sload'),bb=document.getElementById('sbar');if(e)e.textContent=fmt(l);if(bb&&sh)bb.style.width=Math.min(100,l/sh.cap*100)+'%'}}
+if(t.dataset.ss!==undefined){const[id,k]=t.dataset.ss.split('.');(ui.sSale[id]=ui.sSale[id]||{})[k]=t.value}});
 document.addEventListener('change',e=>{const t=e.target;
 if(t.dataset.f!==undefined)ui.logForm[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;
 if(t.dataset.set){const n=['ship.cap','ship.maxBox','set.speed','set.stop','set.surf','set.tlmPort'].includes(t.dataset.set);setPath(t.dataset.set,t.type==='checkbox'?t.checked:n?num(t.value):t.value);save();render()}
 if(t.dataset.status){const c=C(t.dataset.status);c.status=t.value;save();render()}
 if(t.dataset.rto!==undefined)ui.refTo[t.dataset.rto]=t.value;
+if(t.dataset.sto!==undefined)ui.sTo[t.dataset.sto]=t.value;
 });
 
 function logAdd(oid,act,scu,loc,note){S.log.push({id:uid(),t:Date.now(),oid,act,scu:+scu,loc,note:note||''})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,i=+b.dataset.i;
-if(a!=='delc'&&a!=='reset'&&a!=='tlmclear'&&a!=='refdel')ui.confirm=null;if(a==='newc'||a==='cancelc'||a==='savec'){ui.logMsg='';ui.logCands=null}
+if(a!=='delc'&&a!=='reset'&&a!=='tlmclear'&&a!=='refdel'&&a!=='sdel')ui.confirm=null;if(a==='newc'||a==='cancelc'||a==='savec'){ui.logMsg='';ui.logCands=null}
 if(a==='newc'){ui.draft={giver:GIVERS[0],type:'Planetary',reward:'',maxBox:S.ship.maxBox||8,limit:'',server:'',note:'',lines:[{com:'',from:S.set.pos,to:'patch',scu:'',boxes:{}}]}}
 else if(a==='editc'){const c=C(id);ui.draft={...c,lines:S.orders.filter(o=>o.cid===id).map(o=>({...o,boxes:{...o.boxes}}))};scrollTo(0,0)}
 else if(a==='addline'){const p=ui.draft.lines[ui.draft.lines.length-1];ui.draft.lines.push({com:'',from:p?.from||S.set.pos,to:p?.to||'patch',scu:'',boxes:{}})}
@@ -846,13 +910,22 @@ else if(a==='refedit'){const r=(S.ref||[]).find(x=>x.id===id);if(r){ui.refDraft=
 else if(a==='refsave'){const d=ui.refDraft,items=d.items.filter(x=>String(x.ore||'').trim()&&+x.out>0).map(x=>({ore:String(x.ore).trim(),raw:num(x.raw),out:num(x.out)}));const dur=num(d.dh)*60+num(d.dm);
 if(!items.length){b.textContent='Doplň rudu a výstup SCU';return}if(!(dur>0)){b.textContent='Doplň dobu zpracování';return}
 S.ref=S.ref||[];let r=d.id&&S.ref.find(x=>x.id===d.id);if(!r){r={id:uid(),start:Date.now()-num(d.ago)*6e4,status:'run'};S.ref.unshift(r)}
-Object.assign(r,{loc:d.loc,method:d.method,dur,cost:num(d.cost),note:d.note||'',items});r.ntf=Date.now()<rEnd(r)?0:1;ui.refDraft=null;save()}
+Object.assign(r,{loc:d.loc,method:d.method,dur,cost:num(d.cost),note:d.note||'',items});if(d.salv){const sv=(S.salv||[]).find(y=>y.id===d.salv);if(sv)sv.rid=r.id}r.ntf=Date.now()<rEnd(r)?0:1;ui.refDraft=null;save()}
 else if(a==='refdel'){if(ui.confirm!=='ref'+id){ui.confirm='ref'+id}else{S.ref=(S.ref||[]).filter(x=>x.id!==id);ui.confirm=null;save()}}
 else if(a==='refpick'){const r=(S.ref||[]).find(x=>x.id===id);if(r){r.status='picked';r.ntf=1;save()}}
 else if(a==='reftrasa'){const r=(S.ref||[]).find(x=>x.id===id);if(r&&rOut(r)>0){const c=refToHaul(r,ui.refTo[id]||r.loc);r.cid=c.id;r.ntf=r.ntf||0;save();alertBox(`Zakázka je v evidenci haulingu jako ${kl(c)} – Trasa ji započítá.`)}}
 else if(a==='refsold'){const r=(S.ref||[]).find(x=>x.id===id),v=num(ui.refSale[id]||'');if(r){if(!(v>0)){b.textContent='Zadej částku';return}r.status='sold';r.sale=v;r.t1=Date.now();const c=r.cid&&C(r.cid);if(c&&c.status==='open'){c.status='paid';c.reward=v}save()}}
 else if(a==='refclose'){const r=(S.ref||[]).find(x=>x.id===id);if(r){r.status='closed';r.t1=Date.now();save()}}
 else if(a==='refbanner'){ui.refBanner=''}
+else if(a==='sstart'){if(SVA())return;const f=ui.sForm;S.salv=S.salv||[];S.salv.unshift({id:uid(),ship:f.ship||shipGuess()||'Vulture',loc:f.loc||S.set.pos,note:f.note||'',t0:Date.now(),uec0:T&&T.actor?T.actor.uec:null,sal:0});ui.sForm={};save()}
+else if(a==='sstop'){const r=SVA();if(r){r.t1=Date.now();r.uec1=T&&T.actor?T.actor.uec:null;for(const k of['rmc','cm','comps','costs'])r[k]=num(r[k]??'');save()}}
+else if(a==='sdel'){if(ui.confirm!=='s'+id){ui.confirm='s'+id}else{S.salv=(S.salv||[]).filter(x=>x.id!==id);ui.confirm=null;save()}}
+else if(a==='srmctrasa'){const x=(S.salv||[]).find(y=>y.id===id),q=x?Math.round(sNum(x.rmc)):0;if(q>0){const to=ui.sTo[id]||SPRICE.RMC[0][0],mb=Math.min((SHIPS[x.ship]||{}).box||32,+S.ship.maxBox||32);
+const c={id:uid(),no:++S.seq,acc:Date.now(),status:'open',giver:'Jiný',type:'Direct',reward:0,maxBox:mb,limit:0,server:'',note:`Salvage: RMC – ${x.ship}`,mid:'',salv:x.id};S.contracts.push(c);
+const o={id:uid(),cid:c.id,com:'RMC',from:S.set.pos,to,scu:q,boxes:autoBoxes(q,mb)};S.orders.push(o);logAdd(o.id,'load',q,S.set.pos,'salvage – na palubě');x.cid=c.id;save();alertBox(`RMC je v evidenci haulingu jako ${kl(c)} (už na palubě) – Trasa naplánuje cestu k prodeji.`)}}
+else if(a==='scmref'){const x=(S.salv||[]).find(y=>y.id===id);if(x){ui.refDraft=refNew();ui.refDraft.items=[{ore:(SHIPS[x.ship]||{}).cm||'Construction Material',raw:sNum(x.cm)||'',out:''}];ui.refDraft.note='Salvage '+x.ship;ui.refDraft.salv=x.id;location.hash='#rafinace';return}}
+else if(a==='ssale'){const x=(S.salv||[]).find(y=>y.id===id),f=ui.sSale[id]||{};if(x){if(!(num(f.aUEC||'')>0)){b.textContent='Zadej částku';return}x.sales=x.sales||[];x.sales.push({what:f.what||'RMC',scu:num(f.scu||''),aUEC:num(f.aUEC),loc:(f.what||'RMC')==='RMC'?(ui.sTo[id]||(x.cid&&S.orders.find(o=>o.cid===x.cid)?.to)||''):'',t:Date.now()});
+const c=x.cid&&C(x.cid);if(c&&c.status==='open'&&(f.what||'RMC')==='RMC'){c.status='paid';c.reward=(+c.reward||0)+num(f.aUEC)}ui.sSale[id]={};save()}}
 else if(a==='tlmon'){tlmStart()}
 else if(a==='tlmoff'){tlmStop()}
 else if(a==='tlmsavepass'&&TAURI){const v=(document.getElementById('tlmpass')||{}).value||'';if(!v.trim()){b.textContent='Nejdřív vlož passphrase';return}
