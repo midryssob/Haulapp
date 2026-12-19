@@ -86,7 +86,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .seg{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .guide h2{font-size:22px;margin-bottom:8px}.guide ul,.guide ol{margin:6px 0;padding-left:22px}.guide li{margin:4px 0}.guide code{font-size:14px}
 .toc{display:flex;gap:6px;margin:10px 0 16px;padding-bottom:4px}.toc a{flex:none;padding:6px 12px;border:1px solid var(--line);border-radius:20px;text-decoration:none;color:var(--ink);font-size:14px;background:var(--panel)}
-.warn.ok{border-left-color:var(--ok)}.card.tlm{border-left:4px solid var(--ok);padding:10px 14px}
+.warn.ok{border-left-color:var(--ok)}
+.lz{display:flex;flex-direction:column;gap:8px}.lzp{border:2px solid var(--ink);padding:8px 12px;display:flex;flex-direction:column;gap:2px;border-radius:6px}.lzt{border-left:3px dashed var(--flare);margin-left:18px;padding:6px 12px}.lzg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.lzd{background:var(--bar);padding:8px 12px;border-radius:6px;display:flex;flex-direction:column;gap:2px}.card.tlm{border-left:4px solid var(--ok);padding:10px 14px}
 .chg{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}.chg dt{font:700 15px "Chakra Petch",sans-serif;color:var(--flare)}.chg dd{margin:0}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:12px}.stack td:empty{display:none}.stop{grid-template-columns:40px minmax(0,1fr)}.num{width:40px;height:40px;font-size:18px}.stop::before{left:18px;top:40px}}
 @media(prefers-reduced-motion:no-preference){.load .meter i,.top .meter i{transition:width .4s}}
@@ -113,7 +114,7 @@ const STATUS={open:'Aktivní',paid:'Odevzdáno',fail:'Selhalo',nospawn:'Nespawnu
 const COMM=['Agricium','Aluminum','Beryl','Carbon','Copper','Corundum','Diamond','Gold','Hephaestanite','Hydrogen Fuel','Iron','Laranite','Medical Supplies','Pressurized Ice','Processed Food','Quantum Fuel','Quartz','Scrap','Ship Ammunition','Silicon','Stims','Tin','Titanium','Tungsten','Waste','Water'];
 const COLORS=['#e4572e','#2e86ab','#a23b72','#3b8f5a','#c79a1d','#6a4c93','#1b998b','#8d6346','#d1495b','#00798c'];
 const HAS_TLM=!!(window.__TAURI__&&window.__TAURI__.core&&window.__TAURI__.event);
-const TABS=[['trasa','Trasa'],['kontrakty','Kontrakty'],['manifest','Manifest'],['zaznamy','Záznamy'],['rafinace','Rafinace'],['salvage','Salvage'],['sledovani','Sledování'],['nastaveni','Nastavení'],['navod','Návod']].filter(t=>t[0]!=='sledovani'||HAS_TLM);
+const TABS=[['trasa','Trasa'],['kontrakty','Kontrakty'],['manifest','Manifest'],['zaznamy','Záznamy'],['rafinace','Rafinace'],['salvage','Salvage'],['mapy','Mapy'],['sledovani','Sledování'],['nastaveni','Nastavení'],['navod','Návod']].filter(t=>t[0]!=='sledovani'||HAS_TLM);
 /* lokace: id, název, skupina, detail, kotva (uzel matice), max box výtahu (0 = neznámý), povrch */
 const LRAW=[
 ['ruin','Ruin Station','Stanice','Terminus · orbita','T',32,0,1],['orbit','Orbituary','Stanice','Bloom · orbita','BL',32,0,1],
@@ -358,9 +359,9 @@ try{const u=await U.check();if(u){ui.upd=u;render()}else if(manual)alertBox('Má
 if(window.__TAURI__){try{window.__TAURI__.app.getVersion().then(v=>{appVer=v;if(tab()==='nastaveni'||tab()==='navod')render()})}catch(e){}setTimeout(()=>checkUpd(false),4000)}
 
 /* ===== Návod – aktualizovat s každou verzí, která mění funkce ===== */
-const GUIDE_VER='2.0.1';
+const GUIDE_VER='2.1.0';
 function vNavod(){const desk=!!TA();const sec=(id,t,body)=>`<section class="card guide" id="g-${id}"><h2>${t}</h2>${body}</section>`;
-const toc=[['start','Rychlý start'],['kontrakty','Kontrakty'],['log','Načtení z Game.log'],['trasa','Trasa'],['mapa','Mapa'],['manifest','Manifest'],['zaznamy','Záznamy'],['rafinace','Rafinace'],['salvage','Salvage'],...(desk?[['sledovani','Sledování hry']]:[]),['nastaveni','Nastavení'],['limity','Tipy a omezení'],['zmeny','Změny ve verzích']];
+const toc=[['start','Rychlý start'],['kontrakty','Kontrakty'],['log','Načtení z Game.log'],['trasa','Trasa'],['mapa','Mapa'],['manifest','Manifest'],['zaznamy','Záznamy'],['rafinace','Rafinace'],['salvage','Salvage'],['mapy','Mapy'],...(desk?[['sledovani','Sledování hry']]:[]),['nastaveni','Nastavení'],['limity','Tipy a omezení'],['zmeny','Změny ve verzích']];
 return`<div class="guide-head"><h2 style="font-size:28px">Návod k aplikaci MidrySC</h2><p class="mute">Evidence hauling kontraktů, plánovač trasy, rafinace a salvage pro Star Citizen – systémy Stanton, Pyro a Nyx. Do verze 1.8 se aplikace jmenovala Hauling Pyro. Návod odpovídá verzi ${GUIDE_VER}${appVerTxt()}.</p>
 <nav class="scroll toc">${toc.map(([i,t])=>`<a href="#navod" data-act="gjump" data-id="g-${i}">${t}</a>`).join('')}</nav></div>
 ${sec('start','Rychlý start',`<ol>
@@ -417,6 +418,10 @@ ${sec('salvage','Salvage',`<p>Evidence salvage výprav (Vulture, MOTH nebo jiná
 <li><b>Stavební materiál do rafinace</b> – připraví zakázku v záložce Rafinace (Vulture dává Rubble, MOTH Pieces); po rafinaci vznikne CMAT. Zisk z rafinace se připočítá k výpravě.</li>
 <li><b>Zapsat prodej</b> – co (RMC, CMAT, komponenty), kolik SCU a za kolik. Prodej RMC zároveň uzavře navázaný kontrakt v evidenci.</li></ul></li></ol>
 <p>Nahoře je souhrn všech výprav a zisk za hodinu, dole srovnání lodí a tabulky, kde ve Stantonu, Pyru a Nyxu vykupují RMC a CMAT (orientační ceny z UEX – ověř na terminálu).</p>`)}
+${sec('mapy','Mapy',`<ul><li>Velká mapa vybraného systému (<b>Stanton / Pyro / Nyx</b>) se všemi místy z katalogu: kolečko = stanice, kosočtverec = povrch, obrys = tvoje poloha.</li>
+<li><b>Filtry</b> zvýrazní místa s rafinérií, nákladním centrem, nákladním výtahem, nemocnicí, opravami nebo ubytováním (služby podle UEX).</li>
+<li>Klepnutím na místo uvidíš jeho detail: max. box, externí výtah, služby, nejlepší bonusy rafinérie a výkup RMC/CMAT. Tlačítkem ho nastavíš jako svou polohu.</li>
+<li>Pod mapou jsou <b>schémata hlavních přistávacích zón</b> (Lorville, Area18, New Babbage, Orison, Levski): spaceport, doprava ve městě a čtvrti s tím, co v nich najdeš. Jsou zjednodušená podle Star Citizen Wiki a některé údaje mohou být zastaralé.</li></ul>`)}
 ${desk?sec('sledovani','Sledování hry (telemetrie)',`<p>Od verze hry <b>Alpha 5.0</b> posílá Star Citizen živá data do počítače přes oficiální rozhraní Cloud Imperium Games. Aplikace je jen <b>čte</b>: nic ve hře neovládá, nemačká za tebe žádné akce a data nikam neodesílá.</p>
 <ol><li>Ve hře otevři <b>Options → Comms, FOIP, VR &amp; Head Tracking</b> a na konci seznamu nastav <b>Game Telemetry</b> na <b>Yes</b>.</li>
 <li>Klikni na <b>Game Telemetry Passphrase</b> – zkopíruje se do schránky.</li>
@@ -445,6 +450,7 @@ ${desk?'<li>Okno aplikace lze mít vedle hry – hru spusť v režimu <i>Borderl
 ${desk?'<li>Do verze 1.8 se aplikace jmenovala <b>Hauling Pyro</b>. Data i aktualizace zůstávají; když ve Windows zůstane starý zástupce nebo položka „Hauling Pyro“, můžeš ji odinstalovat – data se tím nesmažou.</li>':''}
 <li>Neoficiální fanouškovský nástroj, bez vazby na Cloud Imperium Games.</li></ul>`)}
 ${sec('zmeny','Změny ve verzích',`<dl class="chg">
+<dt>2.1.0</dt><dd>Záložka Mapy: velké mapy systémů s filtry služeb a detailem každého místa (služby z UEX, max. box, bonusy rafinérie, výkup), schémata hlavních přistávacích zón Lorville, Area18, New Babbage, Orison a Levski.</dd>
 <dt>2.0.1</dt><dd>Nová kovová ikona aplikace (i v záhlaví a na kartě prohlížeče).</dd>
 <dt>2.0.0</dt><dd>Nový název <b>MidrySC</b>. Systémy Stanton a Nyx: stanice a města z UEX, trasa napříč systémy přes jump pointy (nastavitelný čas skoku), mapa s přepínačem systému, rafinérie a bonusy výtěžnosti ve všech systémech včetně nejlepší rafinérie pro rudu, výkupní ceny RMC a CMAT ve všech systémech. Nyx Gateway v Pyru má skutečné vzdálenosti z UEX.</dd>
 <dt>1.8.0</dt><dd>Záložka Salvage: výpravy s lodí (Vulture, MOTH), RMC a stavebním materiálem, prodeji, náklady a ziskem za hodinu; s telemetrií čas v režimu salvage a změna aUEC. RMC rovnou do trasy, stavební materiál do rafinace, srovnání lodí a výkupní ceny v Pyru.</dd>
@@ -753,6 +759,64 @@ ${pt('RMC','Kde prodat RMC')}${pt('CMAT','Kde prodat CMAT')}</div>
 return h}
 function sTv(v){const r=SVA();if(!r)return;v.sdur=mmss(sDur(r));v.ssal=r.sal?mmss(r.sal):'0:00';const a=T&&T.actor;v.suec=a&&r.uec0!=null?((a.uec-r.uec0)>=0?'+':'−')+fmt(Math.abs(a.uec-r.uec0))+' aUEC':'—'}
 
+/* ===== Mapy: systémy se službami míst a schémata hlavních přistávacích zón ===== */
+/* služby míst podle UEX (space_stations, cities, outposts; stav 19. 12. 2026) */
+const SVC={"sarcl1":"RTHMSQPUA","sarcl2":"RTHMSQPUA","sarcl3":"THSQPUA","sarcl4":"THMSQPUA","sarcl5":"THMSQPUA","sbaijini":"TCHMSQPUA","scrul1":"RTHMSQPUA","scrul4":"THMSQPUA","scrul5":"THMSQPUA","severus":"TCFLHMSQPUDA","sgrimhex":"THMSQPU","shurl1":"RTFHMSQPUDA","shurl2":"RTHMSQPUA","shurl3":"THMSQPUA","shurl4":"THMSQPUA","shurl5":"THMSQPUA","smicl1":"RTHMSQPUA","smicl2":"RTHMSQPUA","smicl3":"THMSQPUA","smicl4":"THMSQPUA","smicl5":"THMSQPUA","stressler":"TCFLHMSQPUDA","spyrogatewa":"RTCFLHMSQPUDA","snyxgateway":"RTCFLHMSQPUDA","sterragatew":"RTCFLHMSQPUDA","sseraphim":"TCLHMSQPUA","sinsjericho":"TA","sarea18":"THMSQPUA","slorville":"THMSQPUA","snewbabbage":"THMSQPUA","sorison":"THMSQPUA","nstantongat":"RTCFHMSQPUDA","npyrogatewa":"RTCFHMSQPUDA","npssdelta":"RTFHMSPUD","npssalpha":"RTFHMSPUD","npsstheta":"RTFHMSPUD","npsslambda":"RTFHMSPUD","nlevski":"RTCFLHMSQPUDA","check":"RTCFLHMSQPUD","orbit":"RTCFLHMSQPUD","starl":"TFHMSQPUD","patch":"TFHMSQPUD","rods":"TFHMSQPUD","rats":"TFHMSQPUD","endg":"TFHMSQPUD","dud":"TFHMSQPUD","megu":"TCFLHMSQPUD","ruin":"RTCFLHMSQPUD","gas":"TCFLHMSQPUD","sgw":"RTCFLHMSQPUDA","ngw":"RTCFHMSQPUDA","rust":"TFSPU","gold":"TFS","ash":"TFS","fallow":"TFS","lastl":"TFSPU","seer":"TFSU","gray":"TF","sunset":"TFSPU","slow":"TF","arid":"FS","bueno":"TFS","prosp":"TF","feo":"TF","canard":"TFS","roughl":"TFS","black":"TFS"};
+const SVCN={R:'Rafinérie',T:'Obchodní terminál',C:'Nákladní centrum',F:'Nákladní výtah',L:'Nakládací rampa',H:'Ubytování',M:'Klinika / nemocnice',S:'Obchody',Q:'Jídlo',P:'Opravy',U:'Palivo',D:'Dokovací port',A:'Armistice zóna'};
+const MFILT=[['R','Rafinérie'],['C','Nákladní centrum'],['F','Nákladní výtah'],['M','Nemocnice'],['P','Opravy'],['H','Ubytování']];
+/* hlavní přistávací zóny – schéma podle Star Citizen Wiki (údaje ze starších verzí hry, ve hře se mohou lišit) */
+const LZ=[
+{id:'slorville',name:'Lorville',where:'Hurston · Stanton',port:'Teasa Spaceport',portNote:'celní kontrola povinná; přistání jen na Teasa a na plošinách nad CBD (jinak bezletová zóna)',transit:'Hurston Rapid Transit – vlaky (linky Spaceport, Central, Commerce, Perimeter East/West)',
+ parts:[['Central Business District','sídlo Hurston Dynamics, HD Showcase, Transfers Commodity Exchange (komodity), Central Station, přistávací plošiny'],['Workers District (Leavsden Square)','nemocnice Maria Pure of Heart, ubytování L19 Residences, Administration Office (menší trh), Tammany and Sons (zbroj, oblečení), M&V Bar, Reclamation & Disposal'],['City Gates 01–06','výstup na povrch, garáže pro pozemní vozidla, ASOP terminály']]},
+{id:'sarea18',name:'Area18',where:'ArcCorp · Stanton',port:'Riker Memorial Spaceport',portNote:'ASOP terminály pro hangár i plošiny',transit:'Cityflight Transit – kyvadlové shuttly spaceport ↔ ArcCorp Plaza (a Bevic Convention Center)',
+ parts:[['ArcCorp Plaza','věž IO-North (administrativa, CenterMass – zbraně), nemocnice Empire Health Services, obchodní terminál TDD'],['Zóna 1','Casaba Outlet (oblečení), Cubby Blast (zbraně a zbroj), ubytování Adira Falls Apartments'],['Zóna 2','Dumper’s Depot (lodní díly), Astro Armada (prodej lodí)'],['Zóna 3','G-Loc Bar a menší obchody']]},
+{id:'snewbabbage',name:'New Babbage',where:'microTech · Stanton',port:'New Babbage Interstellar Spaceport',portNote:'za zamrzlým jezerem mimo město; vedle garáže pro pozemní cestu',transit:'Metroloop – kapsle maglev; Grand Line: spaceport · The Commons · Tobin Expo · Aspire Grand',
+ parts:[['New Babbage Plaza','TDD (komodity a náklad), MT Planetary Services (pokuty, komodity, admin), Omega Pro (lodní komponenty), Centermass (zbraně), Shubin Interstellar (těžební vybavení), FTL Courier'],['The Commons','jídlo a obchody, výstup na povrch a do garáží'],['Aspire Grand','ubytování Nest Apartments, nemocnice Brentworth Care Center'],['Promenade','Wally’s bar, Aparelli (oblečení), Whammer’s']]},
+{id:'sorison',name:'Orison',where:'Crusader · Stanton',port:'August Dunlow Spaceport',portNote:'hangáry na plošinách Aeroview (August Dunlow Platform A/B)',transit:'Skyway Shuttle – hlavní linka Dunlow · Cloudview · Providence',
+ parts:[['Cloudview Center','obchody Stratus, ubytování Greencircle, nemocnice Orison General, TDD (komodity), Crusader Showroom, Voyager Bar'],['Providence (průmyslová plošina)','Covalex Shipping, Cousin Crow’s, Providence Surplus, Orison Municipal Services'],['Inspiration Park','sídlo Crusader Industries'],['Vision Center','výstaviště a závodní dráha PTV']]},
+{id:'nlevski',name:'Levski',where:'Delamar · Nyx',port:'6 otevřených přistávacích plošin (každá s vlastním nákladním výtahem), 4 dokovací porty a hangáry',portNote:'mimo plošiny je minimální gravitace – pohyb v EVA',transit:'Central Lift – dva paternostery (A nahoru, B dolů) mezi úrovněmi',
+ parts:[['Úroveň 00','vnější přechodová komora, přistávací plošiny, Cargo Deck (obchodní terminály, náklad)'],['Podúroveň 01','vstup do hangárů, bezpečnostní kontrola, nemocnice Mercy Hospital, ubytování Home & Heart a Alliance Residences, Teach’s Ship Shop (lodě a komponenty)'],['Podúroveň 02','Grand Barter Bazaar, Conscientious Objects (zbraně), Cordry’s (zbroj), Café Musain'],['Podúroveň 03','rafinérie s obchodem těžebních potřeb a půjčovnou těžebních vozidel, řídicí místnost (admin)']]}];
+let mapsSys='',mapsSel='',mapsF='';
+function sysMap(ms){const MP=(MAPS[ms]||MAPS.Pyro).planets,all=locs().filter(l=>(l.sys||sysOf(l.a))===ms&&POS[l.a]);
+const pts=Object.keys(POS).filter(n=>sysOf(n)===ms).map(n=>POS[n]),m=Math.max(...pts.map(p=>Math.max(Math.abs(p[0]),Math.abs(p[1]))))+10,vb=[-m,-m,2*m,2*m],k=vb[2]/100,fs=2.3*k;
+const boxes=[],hit=b=>b[0]<vb[0]||b[2]>vb[0]+vb[2]||b[1]<vb[1]||b[3]>vb[1]+vb[3]||boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]),ob=(x,y,r)=>boxes.push([x-r,y-r,x+r,y+r]);
+const lab=(x,y,t,size,off)=>{const w=t.length*size*.5;for(const[dx,dy,an]of[[off,0,'start'],[-off,0,'end'],[0,-off-size*.2,'middle'],[0,off+size*.8,'middle'],[off*.8,-off,'start'],[-off*.8,off+size*.6,'end']]){const X=x+dx,Y=y+dy+size*.35,x0=an==='start'?X:an==='end'?X-w:X-w/2,bx=[x0,Y-size*.85,x0+w,Y+size*.2];if(!hit(bx)){boxes.push(bx);return{X,Y,an}}}return null};
+const txt=(L,t,size,bold,cls)=>L?`<text${cls?` class="${cls}"`:''} x="${L.X.toFixed(2)}" y="${L.Y.toFixed(2)}" font-size="${size}" stroke-width="${.7*k}" text-anchor="${L.an}"${bold?' font-weight="600"':''}>${esc(t)}</text>`:'';
+const sh=n=>n.replace(/^([A-Z]{3}-L\d) .*/,'$1').replace(/^People's Service Station /,'PSS ').replace(/ (Station|Service Station|Refueling|Fuel 'N Supplies)$/,'').replace(/ \((Stanton|Pyro|Nyx)\)$/,'');
+const on=l=>!mapsF||(SVC[l.id]||'').includes(mapsF);
+let s=`<svg class="map" viewBox="${vb.map(v=>v.toFixed(1)).join(' ')}" role="img" aria-label="Mapa systému ${ms}"><title>Mapa systému ${ms}</title>`;
+s+=MP.filter(n=>n!=='P4').map(n=>`<circle class="orb" cx="0" cy="0" r="${Math.hypot(...POS[n]).toFixed(1)}" stroke-width="${.2*k}" stroke-dasharray="${k} ${k}"/>`).join('');
+s+=`<circle cx="0" cy="0" r="${2.4*k}" fill="var(--flare)" opacity=".25"/><circle cx="0" cy="0" r="${1.3*k}" fill="var(--flare)"/>`;ob(0,0,1.8*k);
+MP.forEach(n=>ob(...POS[n],1.7*k));all.forEach(l=>{const p=locPos(l.id);if(p)ob(p[0],p[1],1.1*k)});
+s+=MP.map(n=>`<circle class="pl" cx="${POS[n][0]}" cy="${POS[n][1]}" r="${1.5*k}"/>`).join('');
+let lt='';for(const n of MP)lt+=txt(lab(...POS[n],NODES[n],fs*1.1,2.6*k),NODES[n],fs*1.1,true);
+const ord=all.slice().sort((a,b)=>(b.id===mapsSel)-(a.id===mapsSel)||(on(b)-on(a))||(!!b.s-!!a.s)*-1);
+for(const l of ord){const p=locPos(l.id);if(!p)continue;const sel=l.id===mapsSel,hl=on(l),r=(sel?1.5:1)*k*(l.s?.8:1);
+s+=`<g class="clk" data-act="mapsel" data-id="${l.id}" role="button" tabindex="0" aria-label="${esc(l.n)}" opacity="${hl?1:.28}">${l.s?`<rect class="st${sel?' on':''}" x="${(p[0]-r).toFixed(2)}" y="${(p[1]-r).toFixed(2)}" width="${(2*r).toFixed(2)}" height="${(2*r).toFixed(2)}" stroke-width="${.3*k}" transform="rotate(45 ${p[0].toFixed(2)} ${p[1].toFixed(2)})"/>`:`<circle class="st${sel?' on':''}" cx="${p[0].toFixed(2)}" cy="${p[1].toFixed(2)}" r="${r.toFixed(2)}" stroke-width="${.3*k}"/>`}<circle cx="${p[0].toFixed(2)}" cy="${p[1].toFixed(2)}" r="${(2.6*k).toFixed(2)}" fill="transparent"/></g>`;
+if(hl||sel)lt+=txt(lab(p[0],p[1],sh(l.n),sel?fs*1.15:fs*.9,1.8*k),sh(l.n),sel?fs*1.15:fs*.9,sel)}
+const me=lsys(S.set.pos)===ms?locPos(S.set.pos):null;if(me)s+=`<circle class="me" cx="${me[0]}" cy="${me[1]}" r="${3.2*k}" stroke-width="${.5*k}"/>`;
+return s+lt+'</svg>'}
+function mapsDetail(id){const l=locMap()[id];if(!l)return'<p class="mute">Klepni na místo na mapě.</p>';const f=SVC[id]||'',sy=l.sys||sysOf(l.a),y=RYIELD[id],lz=LZ.find(z=>z.id===id);
+const top=y?Object.entries(y).sort((a,b)=>b[1]-a[1]).slice(0,4):[];const pr=k=>{const r=SPRICE[k].find(x=>x[0]===id);return r?`${k} ${fmt(r[1])} aUEC/SCU`:''};const prices=[pr('RMC'),pr('CMAT')].filter(Boolean);
+return`<h3 style="font-size:20px;margin-bottom:2px">${esc(l.n)}</h3><p class="small mute" style="margin:0 0 10px">${esc(sy)}${l.d?' · '+esc(l.d):''}${l.s&&!/povrch/.test(l.d||'')?' · povrch':''}</p>
+<p style="margin:0 0 8px">${l.x?`Max. box <b>${l.x} SCU</b>`:'Max. box neznámý'}${l.e?' · <b>externí výtah</b>':''}</p>
+${f?`<div class="row" style="gap:6px;margin-bottom:10px">${[...f].map(c=>`<span class="pill">${SVCN[c]}</span>`).join('')}</div>`:'<p class="small mute">Služby UEX nevede.</p>'}
+${top.length?`<p class="small" style="margin:0 0 6px"><b>Rafinérie – nejlepší bonusy:</b> ${top.map(([o,v])=>`${esc(o)} ${v>0?'+':''}${v} %`).join(' · ')}</p>`:''}
+${prices.length?`<p class="small" style="margin:0 0 6px"><b>Výkup:</b> ${prices.join(' · ')}</p>`:''}
+<div class="row" style="margin-top:10px">${id!==S.set.pos?`<button class="sm pri" data-act="setpos" data-id="${id}">Nastavit jako moji polohu</button>`:'<span class="small">Tady teď jsi.</span>'}${lz?`<a class="small" href="#mapy" data-act="mapslz" data-id="${id}">Schéma přistávací zóny ↓</a>`:''}</div>`}
+function lzCard(z){return`<div class="card" id="lz-${z.id}"><div class="chead"><h3>${esc(z.name)} <span class="small mute" style="font:500 14px Barlow,sans-serif">${esc(z.where)}</span></h3><button class="sm" data-act="mapsel" data-id="${z.id}">Na mapě</button></div>
+<div class="lz"><div class="lzp"><b>${esc(z.port)}</b><span class="small mute">${esc(z.portNote)}</span></div><div class="lzt"><span class="small">${esc(z.transit)}</span></div>
+<div class="lzg">${z.parts.map(([n,t])=>`<div class="lzd"><b>${esc(n)}</b><span class="small">${esc(t)}</span></div>`).join('')}</div></div></div>`}
+function vMapy(){const ms=mapsSys||lsys(S.set.pos),sel=mapsSel&&lsys(mapsSel)===ms?mapsSel:'',n=locs().filter(l=>(l.sys||sysOf(l.a))===ms).length;
+const lz=LZ.filter(z=>lsys(z.id)===ms);
+return`<div class="card"><div class="chead"><div class="seg" style="margin:0">${['Stanton','Pyro','Nyx'].map(x=>`<button class="sm${ms===x?' on':''}" data-act="mapssys" data-id="${x}">${x}</button>`).join('')}</div>
+<div class="seg" style="margin:0"><button class="sm${!mapsF?' on':''}" data-act="mapsf" data-id="">Vše</button>${MFILT.map(([c,t])=>`<button class="sm${mapsF===c?' on':''}" data-act="mapsf" data-id="${c}">${t}</button>`).join('')}</div></div>
+<div class="grid2" style="align-items:start"><div>${sysMap(ms)}<p class="small mute" style="margin:6px 0 0">${n} míst · kolečko = stanice, kosočtverec = povrch · obrys = tvoje poloha. ${ms==='Pyro'?'Mapa natočená podle hry.':'Vzdálenosti sedí, natočení mapy neodpovídá hře.'}</p></div>
+<div id="mapsdet">${mapsDetail(sel)}</div></div></div>
+<h2 style="font-size:22px;margin:18px 0 8px">Hlavní přistávací zóny${ms==='Pyro'?'':' – '+ms}</h2>
+${lz.length?lz.map(lzCard).join(''):'<p class="mute">Pyro nemá velké město s přistávací zónou. Hlavní uzly jsou stanice Ruin Station a Checkmate a osady na povrchu (Rustville, Ashland, Last Landings…), jejich služby uvidíš po klepnutí na mapě.</p>'}
+<p class="small mute">Schémata jsou zjednodušená, podle Star Citizen Wiki (starcitizen.tools; řada údajů pochází ze starších verzí hry a Levski má na wiki varování o zastaralých informacích). Služby míst a max. boxy: UEX, stav 19. 12. 2026.</p>`}
+
 /* ===== Telemetrie hry (desktop, Star Citizen Alpha 5.0+) – data jen čte, nic ve hře neovládá ===== */
 let T={st:'off'},tlmHasPass=false;const tlmRun={qt:null,prev:''};
 const QTS={OFF:'vypnutý',IDLE:'připraven',ALIGNING:'zaměřuje cíl',TRAVELING:'v quantum skoku',COOLDOWN:'chladne',UNSPECIFIED:'—'};
@@ -871,7 +935,7 @@ return`<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Telemetrie
 ${Object.keys(sp).length?`<h3 style="font-size:16px;margin:14px 0 6px">Změřená rychlost QT</h3><p class="small mute" style="margin:0 0 6px">Průměr ze skoků delších než 1 Gm (vzdálenost ÷ čas skoku včetně rozjezdu).</p>${Object.entries(sp).map(([ship,v])=>{const avg=v.reduce((a,b)=>a+b,0)/v.length;return`<p style="margin:4px 0">${esc(ship)}: <b>${avg.toFixed(1).replace('.',',')} Gm/min</b> <span class="small mute">(${v.length} ${v.length===1?'skok':v.length<5?'skoky':'skoků'})</span> <button class="sm" data-act="qtuse" data-id="${esc(ship)}">Použít pro výpočet trasy</button></p>`}).join('')}`:''}
 <div class="row" style="margin-top:12px"><button class="sm danger" data-act="tlmclear">${ui.confirm==='tlmclear'?'Opravdu smazat?':'Smazat uloženou historii z telemetrie'}</button><span class="small mute">Historie kontraktů, běhy, měření QT a spárovaná místa.</span></div></div>`}
 
-function render(){applyTheme();header();const t=tab();const V={trasa:vTrasa,kontrakty:vKontrakty,manifest:vManifest,zaznamy:vZaznamy,rafinace:vRafinace,salvage:vSalvage,sledovani:vSledovani,nastaveni:vNastaveni,navod:vNavod}[t];
+function render(){applyTheme();header();const t=tab();const V={trasa:vTrasa,kontrakty:vKontrakty,manifest:vManifest,zaznamy:vZaznamy,rafinace:vRafinace,salvage:vSalvage,mapy:vMapy,sledovani:vSledovani,nastaveni:vNastaveni,navod:vNavod}[t];
 document.getElementById('app').innerHTML=(ui.upd?`<div class="banner" style="background:var(--ok)">Je k dispozici nová verze ${esc(ui.upd.version)}${appVer?' (máš '+esc(appVer)+')':''}.<button data-act="updnow">${ui.updBusy?'Stahuji a instaluji…':'Aktualizovat a restartovat'}</button>${ui.updBusy?'':'<button data-act="updlater">Později</button>'}</div>`:'')+(S.sample?`<div class="banner">Ukázková data, aby bylo vidět, jak nástroj funguje.<button data-act="clearsample">Smazat a začít načisto</button></div>`:'')+V();if(HAS_TLM)tlmPaint()}
 
 /* ukládání: localStorage + db artefaktu */
@@ -918,6 +982,7 @@ if(t.dataset.sto!==undefined)ui.sTo[t.dataset.sto]=t.value;
 });
 
 function logAdd(oid,act,scu,loc,note){S.log.push({id:uid(),t:Date.now(),oid,act,scu:+scu,loc,note:note||''})}
+document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('[role=button][data-act]');if(g&&(e.key==='Enter'||e.key===' ')&&g.tagName!=='BUTTON'){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,i=+b.dataset.i;
 if(a!=='delc'&&a!=='reset'&&a!=='tlmclear'&&a!=='refdel'&&a!=='sdel')ui.confirm=null;if(a==='newc'||a==='cancelc'||a==='savec'){ui.logMsg='';ui.logCands=null}
 if(a==='newc'){ui.draft={giver:GIVERS[0],type:'Planetary',reward:'',maxBox:S.ship.maxBox||8,limit:'',server:'',note:'',lines:[{com:'',from:S.set.pos,to:'patch',scu:'',boxes:{}}]}}
@@ -958,6 +1023,10 @@ else if(a==='refsold'){const r=(S.ref||[]).find(x=>x.id===id),v=num(ui.refSale[i
 else if(a==='refclose'){const r=(S.ref||[]).find(x=>x.id===id);if(r){r.status='closed';r.t1=Date.now();save()}}
 else if(a==='refbanner'){ui.refBanner=''}
 else if(a==='refsys'){ui.refSys=id}
+else if(a==='mapssys'){mapsSys=id;mapsSel=''}
+else if(a==='mapsf'){mapsF=id}
+else if(a==='mapsel'){mapsSel=id;mapsSys=lsys(id);if(tab()!=='mapy'){location.hash='#mapy';return}setTimeout(()=>{const e=document.getElementById('mapsdet');if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'})},30)}
+else if(a==='mapslz'){setTimeout(()=>{const e=document.getElementById('lz-'+id);if(e)e.scrollIntoView({behavior:'smooth'})},30);return}
 else if(a==='ssys'){ui.sSys=id}
 else if(a==='sstart'){if(SVA())return;const f=ui.sForm;S.salv=S.salv||[];S.salv.unshift({id:uid(),ship:f.ship||shipGuess()||'Vulture',loc:f.loc||S.set.pos,note:f.note||'',t0:Date.now(),uec0:T&&T.actor?T.actor.uec:null,sal:0});ui.sForm={};save()}
 else if(a==='sstop'){const r=SVA();if(r){r.t1=Date.now();r.uec1=T&&T.actor?T.actor.uec:null;for(const k of['rmc','cm','comps','costs'])r[k]=num(r[k]??'');save()}}

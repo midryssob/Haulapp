@@ -1,6 +1,6 @@
 [package]
 name = "hauling-pyro"
-version = "2.0.1"
+version = "2.1.0"
 description = "MidrySC – hauling, trasa, rafinace a salvage pro Star Citizen"
 edition = "2021"
 
